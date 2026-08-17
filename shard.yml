@@ -1,0 +1,12 @@
+name: faceplate
+version: 0.1.0
+description: |
+  Type-safe, batteries-included CLI library for Crystal.
+  Class-per-command, macro DSL, annotation-driven schema, stdlib-only.
+
+authors:
+  - Gabriel Silveira <gsilveira@milenio.capital>
+
+crystal: ">= 1.20.2"
+
+license: MIT OR 0BSD
