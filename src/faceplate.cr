@@ -1,6 +1,12 @@
+require "./faceplate/annotations"
 require "./faceplate/errors"
 require "./faceplate/names"
 require "./faceplate/parsable"
+require "./faceplate/schema"
+require "./faceplate/sources/source"
 require "./faceplate/types"
+require "./faceplate/command"
+require "./faceplate/macros/meta"
+require "./faceplate/macros/finalize"
 
 require "./faceplate/shard_version"
