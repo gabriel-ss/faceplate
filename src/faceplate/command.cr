@@ -55,9 +55,11 @@ module Faceplate
 
       macro finished
         __faceplate_check_zeroarg_shadowing
+        __faceplate_emit_builtins
         __faceplate_precompute_merged
         __faceplate_finalize_subcommands
         __faceplate_finalize_call_shape
+        __faceplate_check_disable_builtins_placement
       end
     end
 
@@ -74,7 +76,9 @@ module Faceplate
             claimed = {} of ::String => ::String
             subs = [] of ::Object
             groups = {} of ::String => ::Object
+            sch_actions = [] of ::Object
             sch_examples = [] of ::Object
+            action_owner = {} of ::String => ::String
             group_origin = {} of ::String => ::Object
             chain.each do |a|
               {short: "-", long: "--"}.each do |kind, prefix|
@@ -85,6 +89,13 @@ module Faceplate
                   end
                   claimed[flag] = owner[:ident]
                 end
+              end
+              a.constant("FACEPLATE_ACTIONS").each do |entry|
+                if existing = action_owner[entry[:name]]
+                  raise "action `#{entry[:name].id}` is declared on both `#{existing.id}` and `#{a}`: each action name must bind to at most one body"
+                end
+                action_owner[entry[:name]] = a.stringify
+                sch_actions << entry
               end
               a.constant("FACEPLATE_SUBCOMMANDS").each { |entry| subs << entry }
               a.constant("FACEPLATE_GROUPS").each do |k, v|
@@ -162,6 +173,21 @@ module Faceplate
                 ),
               {% end %}
             ] of ::Faceplate::GroupInfo,
+            actions: [
+              {% for entry in sch_actions %}
+                ::Faceplate::ActionInfo.new(
+                  name:        {{ entry[:name] }},
+                  flag:        {{ entry[:flag] }},
+                  short:       {{ entry[:short] }},
+                  description: {{ entry[:description] }}.presence,
+                  hidden:      {{ entry[:hidden] || false }},
+                  builtin:     {{ entry[:builtin] || false }},
+                  {% if entry[:early] %}
+                    early_handler: ->self.__faceplate_early_{{ entry[:name].id }}(::Faceplate::ActionContext),
+                  {% end %}
+                ),
+              {% end %}
+            ] of ::Faceplate::ActionInfo,
             has_own_call: __faceplate_has_own_call?,
           )
         {% end %}
