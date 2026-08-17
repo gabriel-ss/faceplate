@@ -28,4 +28,13 @@ describe Faceplate::Command do
     cmd = FoundationProbe.new
     cmd.call.should be_nil
   end
+
+  it "surfaces an unknown-field `__faceplate_set` as an internal error, not a parse error" do
+    cmd = FoundationProbe.new
+    ex = expect_raises(Exception) do
+      cmd.__faceplate_set("bogus", "x", ::Faceplate::Sources::Source::Argv)
+    end
+    ex.should_not be_a(::Faceplate::ParseError)
+    ex.message.not_nil!.should contain "internal:"
+  end
 end

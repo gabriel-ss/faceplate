@@ -156,6 +156,108 @@ module Faceplate
       end
     end
 
+    def check_required : Nil
+      self.class.schema.each_field do |field|
+        __faceplate_missing(field) if field.required? && __faceplate_source_of(field.name).none?
+      end
+    end
+
+    private def __faceplate_missing(field : ::Faceplate::FieldInfo) : NoReturn
+      kind = field.argument? ? "argument" : "option"
+      message = "missing required #{kind} #{label_for(field.name)}"
+      message += " (or set $#{field.env})" if field.env
+      raise ::Faceplate::ParseError.new(message)
+    end
+
+    def check_flag_constraints : Nil
+      self.class.schema.each_field do |field|
+        field.each_requirement do |required|
+          next unless __faceplate_field_set?(field.name) && !__faceplate_field_set?(required)
+          raise ::Faceplate::ParseError.new("option #{label_for(field.name)} requires #{label_for(required)}")
+        end
+      end
+    end
+
+    def check_groups : Nil
+      schema = self.class.schema
+      schema.each_group do |group|
+        members = group.members
+        selected = members.select { |name| __faceplate_field_set?(name) }
+        rule = case group.require
+               in .at_most_one?  then "allows at most one of" if selected.size > 1
+               in .exactly_one?  then "requires exactly one of" unless selected.size == 1
+               in .at_least_one? then "requires at least one of" if selected.empty?
+               in .together?     then "requires all of" unless selected.empty? || selected.size == members.size
+               end
+        next unless rule
+        labels = members.join(", ") { |name| schema.display_label_for(name) }
+        labels += " together" if group.require.together?
+        note = selected.empty? ? "none were set" : "set: #{selected.join(", ") { |name| schema.display_label_for(name) }}"
+        raise ::Faceplate::ParseError.new("group `#{group.name}` #{rule} #{labels} (#{note})")
+      end
+    end
+
+    # A switch counts only when true and a count flag only above zero; a default never counts.
+    def __faceplate_field_set?(name : String) : Bool
+      return false if __faceplate_source_of(name).none?
+      {% for ivar in @type.instance_vars %}
+        {% field = ivar.annotation(::Faceplate::Field) %}
+        {% if field && field[:switch] %}
+          return @{{ ivar.name }} if name == {{ field[:name] }}
+        {% elsif field && field[:accumulate] %}
+          return @{{ ivar.name }} > 0 if name == {{ field[:name] }}
+        {% end %}
+      {% end %}
+      true
+    end
+
+    def __faceplate_set(name : String, raw : String, source : ::Faceplate::Sources::Source, label : String? = nil) : Nil
+      {% for ivar in @type.instance_vars %}
+        {% if field = ivar.annotation(::Faceplate::Field) %}
+          return __faceplate_set_{{ ivar.name }}(raw, source) if name == {{ field[:name] }}
+        {% end %}
+      {% end %}
+      raise ::Faceplate::InternalError.new("internal: __faceplate_set called with unknown field #{name.inspect}")
+    rescue ex : ::Faceplate::ParseError
+      raise ::Faceplate::ParseError.new(
+        "#{label || label_for(name)}: #{ex.message.try { |m| ::Faceplate::Text.flatten_controls(m) }}",
+        suggestion: ex.suggestion,
+      )
+    rescue ex : ArgumentError | TypeCastError | OverflowError | ::Time::Format::Error | ::URI::Error
+      field = self.class.schema.find_by_name(name)
+      message = "invalid value for #{label || label_for(name)}: #{raw.inspect}"
+      if field.try(&.time?)
+        message += " (expected an RFC 3339 timestamp, e.g. `2006-01-02T15:04:05Z`)"
+      elsif (choices = field.try(&.choices)) && !choices.empty?
+        message += " (expected one of: #{choices.join(", ")})"
+      elsif (m = ex.message) && !m.empty?
+        message += " (#{::Faceplate::Text.flatten_controls(m)})"
+      end
+      raise ::Faceplate::ParseError.new(message)
+    end
+
+    private def label_for(name : String) : String
+      "`#{self.class.schema.display_label_for(name)}`"
+    end
+
+    def __faceplate_source_of(name : String) : ::Faceplate::Sources::Source
+      {% for ivar in @type.instance_vars %}
+        {% if field = ivar.annotation(::Faceplate::Field) %}
+          return @{{ ivar.name }}__source if name == {{ field[:name] }}
+        {% end %}
+      {% end %}
+      raise ::Faceplate::InternalError.new("internal: __faceplate_source_of called with unknown field #{name.inspect}")
+    end
+
+    def __faceplate_increment(name : String, source : ::Faceplate::Sources::Source, label : String? = nil) : Nil
+      {% for ivar in @type.instance_vars %}
+        {% if (field = ivar.annotation(::Faceplate::Field)) && field[:accumulate] %}
+          return __faceplate_increment_{{ ivar.name }}(source, label) if name == {{ field[:name] }}
+        {% end %}
+      {% end %}
+      raise ::Faceplate::InternalError.new("internal: `#{name}` is not a count-flag field")
+    end
+
     def self.faceplate_name : String
       ::Faceplate::Names.canonical(name)
     end
@@ -168,6 +270,18 @@ module Faceplate
 
     def self.faceplate_aliases : Array(String)
       [] of String
+    end
+
+    def __faceplate_run_validators : Nil
+      {% for name in @type.constant("FACEPLATE_MERGED_VALIDATORS") %}
+        __faceplate_validate_{{ name.id }}
+      {% end %}
+    end
+
+    @__faceplate_populated : Bool = false
+
+    def __faceplate_mark_populated : Nil
+      @__faceplate_populated = true
     end
 
     def call : Int32?

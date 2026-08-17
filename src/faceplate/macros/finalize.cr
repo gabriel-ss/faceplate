@@ -81,5 +81,30 @@ module Faceplate
         {{ has_own_call }}
       end
     end
+
+    private macro __faceplate_claim_long(long, new_ident, new_kind, new_is_action)
+      {%
+        if existing = FACEPLATE_CLAIMED_LONGS[long]
+          new_desc = new_is_action ? "on action" : "as #{new_kind.id} on"
+          old_desc = existing[:is_action] ? "on action" : "as #{existing[:kind].id} on"
+          raise "long flag `--#{long.id}` is declared #{new_desc.id} `#{new_ident.id}` AND #{old_desc.id} `#{existing[:ident].id}`"
+        end
+        FACEPLATE_CLAIMED_LONGS[long] = {ident: new_ident, kind: new_kind, is_action: new_is_action}
+      %}
+    end
+
+    private macro __faceplate_claim_short(char, new_ident, new_is_action)
+      {%
+        if existing = FACEPLATE_CLAIMED_SHORTS[char]
+          unless new_is_action || existing[:is_action]
+            raise "short flag `-#{char.id}` is declared on both `#{existing[:ident].id}` and `#{new_ident.id}`"
+          end
+          new_kind = new_is_action ? "action" : "option"
+          old_kind = existing[:is_action] ? "action" : "option"
+          raise "short flag `-#{char.id}` is declared on #{new_kind.id} `#{new_ident.id}` AND on #{old_kind.id} `#{existing[:ident].id}`"
+        end
+        FACEPLATE_CLAIMED_SHORTS[char] = {ident: new_ident, is_action: new_is_action}
+      %}
+    end
   end
 end
