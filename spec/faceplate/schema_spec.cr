@@ -140,6 +140,29 @@ module SchemaBehaviorSpec
       0
     end
   end
+
+  class CollisionChildA < Faceplate::Command
+    def call : Int32?
+      stdout.puts "a"
+      0
+    end
+  end
+
+  class CollisionChildB < Faceplate::Command
+    def call : Int32?
+      stdout.puts "b"
+      0
+    end
+  end
+
+  class CollisionParent < Faceplate::Command
+    subcommand CollisionChildA
+    subcommand CollisionChildB
+  end
+
+  class CollisionChildB
+    name "collision-child-a"
+  end
 end
 
 describe Faceplate::Schema do
@@ -340,6 +363,14 @@ describe Faceplate::Schema do
       s.find_by_long("tags").not_nil!.default_desc.should be_nil
       s.find_by_long("verbose").not_nil!.default_desc.should be_nil
       s.find_by_long("mode-const").not_nil!.default_desc.should be_nil
+    end
+  end
+
+  describe "subcommand validation" do
+    it "detects a canonical collision created by late rename" do
+      expect_raises(Faceplate::InternalError, /subcommand name collision/) do
+        SchemaBehaviorSpec::CollisionParent.schema
+      end
     end
   end
 

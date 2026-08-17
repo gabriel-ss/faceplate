@@ -56,6 +56,7 @@ module Faceplate
       macro finished
         __faceplate_check_zeroarg_shadowing
         __faceplate_precompute_merged
+        __faceplate_finalize_subcommands
         __faceplate_finalize_call_shape
       end
     end
@@ -71,6 +72,7 @@ module Faceplate
             chain = [] of ::Object
             ([@type] + @type.ancestors).each { |a| chain.unshift(a) if a.class? && a < ::Faceplate::Command }
             claimed = {} of ::String => ::String
+            subs = [] of ::Object
             groups = {} of ::String => ::Object
             sch_examples = [] of ::Object
             group_origin = {} of ::String => ::Object
@@ -84,6 +86,7 @@ module Faceplate
                   claimed[flag] = owner[:ident]
                 end
               end
+              a.constant("FACEPLATE_SUBCOMMANDS").each { |entry| subs << entry }
               a.constant("FACEPLATE_GROUPS").each do |k, v|
                 raise "group `#{k.id}` is declared on both `#{group_origin[k]}` and `#{a}`" if group_origin[k]
                 group_origin[k] = a
@@ -97,6 +100,7 @@ module Faceplate
             previous = nil
             field_anns.each do |ann|
               if ann[:kind] == :argument
+                raise "command `#{@type}` declares both positional arguments and subcommands. Pick one." unless subs.empty?
                 if previous
                   raise "argument `#{ann[:name].id}` declared AFTER variadic argument `#{previous[:name].id}`" if previous[:multi]
                   raise "REQUIRED argument `#{ann[:name].id}` follows optional argument `#{previous[:name].id}`" if ann[:required] && !previous[:required]
@@ -140,6 +144,15 @@ module Faceplate
                 ),
               {% end %}
             ] of ::Faceplate::FieldInfo,
+            subcommands: [
+              {% for entry in subs %}
+                ::Faceplate::SubcommandInfo.resolve(
+                  {{ entry[:resolver].id }}, {{ entry[:explicit_name] }},
+                  {% if entry[:explicit_aliases].empty? %}[] of ::String{% else %}{{ entry[:explicit_aliases] }}{% end %},
+                  {{ entry[:group] }},
+                ),
+              {% end %}
+            ] of ::Faceplate::SubcommandInfo,
             groups: [
               {% for name, group in groups %}
                 ::Faceplate::GroupInfo.new(
@@ -152,6 +165,17 @@ module Faceplate
             has_own_call: __faceplate_has_own_call?,
           )
         {% end %}
+        seen_subnames = {} of ::String => ::String
+        computed.each_subcommand do |info|
+          info.aliases.unshift(info.canonical).each do |name|
+            if existing = seen_subnames[name]?
+              raise ::Faceplate::InternalError.new(
+                "subcommand name collision on `#{{{ @type.stringify }}}`: `#{name}` is claimed by both `#{existing}` and `#{info.klass}`. A child class reopened with `name #{name.inspect}` / `aliases #{name.inspect}` AFTER registration produces this; declare the rename BEFORE the parent's `subcommand` line, or use the parent-side `as:` / `aliases:` overrides instead."
+              )
+            end
+            seen_subnames[name] = info.klass.to_s
+          end
+        end
         computed
       end
     end
@@ -209,6 +233,10 @@ module Faceplate
         {% end %}
       {% end %}
       true
+    end
+
+    def self.resolve_subcommand(name : String) : (::Faceplate::Command.class)?
+      schema.find_subcommand(name).try(&.klass)
     end
 
     def __faceplate_set(name : String, raw : String, source : ::Faceplate::Sources::Source, label : String? = nil) : Nil

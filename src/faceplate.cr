@@ -10,6 +10,8 @@ require "./faceplate/macros/option"
 require "./faceplate/macros/meta"
 require "./faceplate/macros/group"
 require "./faceplate/macros/option_section"
+require "./faceplate/macros/subcommand"
 require "./faceplate/macros/finalize"
+require "./faceplate/tree_walker"
 
 require "./faceplate/shard_version"
