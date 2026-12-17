@@ -294,6 +294,8 @@ describe Faceplate::Schema do
       schema.groups.clear
 
       SchemaBehaviorSpec::CacheProbe.schema.fields.should_not be_empty
+      result = Faceplate::TestRunner.run(SchemaBehaviorSpec::CacheProbe, ["--name", "ok"])
+      result.success?.should be_true
     end
 
     it "keeps cached examples when a caller clears the returned array" do
@@ -324,6 +326,13 @@ describe Faceplate::Schema do
       field.choices.not_nil!.should contain "thorough"
     end
 
+    it "lists accepted choices for invalid enum positional values" do
+      result = Faceplate::TestRunner.run(SchemaBehaviorSpec::EnumArg, ["weird"])
+      result.exit_code.should eq 2
+      result.stderr.should contain "expected one of"
+      result.stderr.should contain "fast"
+    end
+
     it "exposes choices for a repeat-form Array(Enum) option (from the element enum)" do
       field = SchemaBehaviorSpec::RepeatEnumOpt.schema.find_by_long("modes").not_nil!
       field.choices.should_not be_nil
@@ -336,6 +345,15 @@ describe Faceplate::Schema do
       field.choices.should_not be_nil
       field.choices.not_nil!.should contain "fast"
       field.choices.not_nil!.should contain "thorough"
+    end
+
+    it "lists accepted choices for an invalid enum KEY in a Hash option" do
+      result = Faceplate::TestRunner.run(SchemaBehaviorSpec::HashEnumKeyOpt, ["--modes", "bogus=x"])
+      result.exit_code.should eq 2
+      result.stderr.should contain "invalid key"
+      result.stderr.should contain "bogus"
+      result.stderr.should contain "expected one of"
+      result.stderr.should contain "fast"
     end
   end
 

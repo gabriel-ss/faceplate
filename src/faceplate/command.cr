@@ -326,10 +326,78 @@ module Faceplate
       [] of String
     end
 
+    def __faceplate_fire_action(name : String) : Nil
+      {% for action in @type.constant("FACEPLATE_MERGED_ACTION_NAMES") %}
+        return __faceplate_action_{{ action.id }} if name == {{ action }}
+      {% end %}
+    end
+
     def __faceplate_run_validators : Nil
       {% for name in @type.constant("FACEPLATE_MERGED_VALIDATORS") %}
         __faceplate_validate_{{ name.id }}
       {% end %}
+    end
+
+    def __faceplate_run_before_hooks : Nil
+      {% for hook_name in @type.constant("FACEPLATE_MERGED_HOOKS_BEFORE") %}
+        {{ hook_name.id }}
+      {% end %}
+    end
+
+    def __faceplate_run_after_hooks(preserve_in_flight : Bool = false) : Nil
+      latched_sentinel : ::Faceplate::Sentinel? = nil
+      {% for hook_name in @type.constant("FACEPLATE_MERGED_HOOKS_AFTER") %}
+        begin
+          {{ hook_name.id }}
+        rescue hook_err : ::Faceplate::Sentinel
+          if preserve_in_flight || latched_sentinel
+            __faceplate_warn("an after-hook raised #{hook_err.class.name} while an exit/error was already in progress; ignoring it so that is not masked")
+          else
+            latched_sentinel = hook_err
+          end
+        rescue hook_err
+          __faceplate_warn("an after-hook raised: #{hook_err.message || hook_err.class.name}")
+        end
+      {% end %}
+      raise latched_sentinel if latched_sentinel
+    end
+
+    def __faceplate_run_on_error_hooks(error : Exception) : Nil
+      {% for hook_name in @type.constant("FACEPLATE_MERGED_HOOKS_ON_ERROR") %}
+        begin
+          {{ hook_name.id }}(error)
+        rescue hook_err
+          raise hook_err if hook_err.is_a?(::Faceplate::Sentinel)
+          __faceplate_warn("an on_error hook raised: #{hook_err.message || hook_err.class.name}")
+        end
+      {% end %}
+    end
+
+    private def __faceplate_warn(message : String) : Nil
+      stderr.puts "warning: #{::Faceplate::Text.flatten_controls(message)}"
+    rescue ::IO::Error
+    end
+
+    @__faceplate_stdin : IO = STDIN
+    @__faceplate_stdout : IO = STDOUT
+    @__faceplate_stderr : IO = STDERR
+
+    def stdin : IO
+      @__faceplate_stdin
+    end
+
+    def stdout : IO
+      @__faceplate_stdout
+    end
+
+    def stderr : IO
+      @__faceplate_stderr
+    end
+
+    def __faceplate_inject_io(stdin : IO, stdout : IO, stderr : IO) : Nil
+      @__faceplate_stdin = stdin
+      @__faceplate_stdout = stdout
+      @__faceplate_stderr = stderr
     end
 
     @__faceplate_populated : Bool = false

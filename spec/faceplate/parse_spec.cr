@@ -26,6 +26,9 @@ module ParseSpec
     action :dump, flag: "--dump", short: "d" do
       Task.events << "action"
     end
+    before { Task.events << "before" }
+    after { Task.events << "after" }
+    on_error { Task.events << "error" }
 
     def call : Int32?
       Task.events << "call"
@@ -57,6 +60,12 @@ describe ".parse" do
     ParseSpec::Options.parse([] of String, env: {} of String => String).port.should eq 8080_u16
   end
 
+  it "does not silently run a parse-only declaration" do
+    result = Faceplate::TestRunner.run(ParseSpec::Options)
+    result.exit_code.should eq 1
+    result.stderr.should contain ".parse"
+  end
+
   it "resolves nested aliases to the validated leaf without executing it" do
     command = ParseSpec::Root.parse(%w[jobs r --task test --remote -d])
     command.as(ParseSpec::Task).task.should eq "test"
@@ -76,5 +85,11 @@ describe ".parse" do
     expect_raises(Faceplate::ParseError, /positive/) { ParseSpec::Options.parse(["--port=0"]) }
     expect_raises(Faceplate::ParseError) { ParseSpec::Options.parse(["--port=bad"]) }
     ParseSpec::Task.events.should eq ["validate"]
+  end
+
+  it "preserves run's action, validation and hook ordering" do
+    result = Faceplate::TestRunner.run(ParseSpec::Root, %w[jobs run --dump --task test])
+    result.success?.should be_true
+    ParseSpec::Task.events.should eq %w[action validate before call after]
   end
 end

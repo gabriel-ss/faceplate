@@ -191,6 +191,52 @@ describe "constraint groups" do
     end
   end
 
+  describe "empty optional groups" do
+    it "compiles and runs for at_most_one" do
+      GroupSpec::EmptyGroup.schema.should_not be_nil
+      result = Faceplate::TestRunner.run(GroupSpec::EmptyGroup, [] of String)
+      result.success?.should be_true
+    end
+  end
+
+  describe "Bool false values" do
+    it "rejects exactly_one when all values are false" do
+      result = Faceplate::TestRunner.run(GroupSpec::EnvBoolGroup, ["--prod=false"])
+      result.exit_code.should eq 2
+      result.stderr.should contain "exactly one"
+    end
+
+    it "accepts the truthy member" do
+      result = Faceplate::TestRunner.run(GroupSpec::EnvBoolGroup, ["--prod"])
+      result.success?.should be_true
+    end
+  end
+
+  describe "display labels" do
+    it "renders long-form labels in terminal help group lines" do
+      result = Faceplate::TestRunner.run(GroupSpec::AtMostOneDisplayLabels, ["--help"])
+      result.exit_code.should eq 0
+      result.stdout.should contain "--api-key"
+      group_line = result.stdout.lines.find { |l| l.includes?("auth") && l.includes?(":") }
+      group_line.should_not be_nil
+      group_line.not_nil!.should contain "--api-key"
+      group_line.not_nil!.should contain "--token"
+    end
+
+    it "uses display labels in violation messages" do
+      result = Faceplate::TestRunner.run(GroupSpec::DisplayLabels, ["--api-key", "x", "--token", "y"])
+      result.exit_code.should eq 2
+      result.stderr.should contain "--api-key"
+      result.stderr.should contain "--token"
+    end
+
+    it "keeps variadic positional ellipses in violation labels" do
+      result = Faceplate::TestRunner.run(GroupSpec::VariadicLabel, [] of String)
+      result.exit_code.should_not eq 0
+      result.stderr.should contain "<FILES...>"
+    end
+  end
+
   describe "exact violation messages" do
     it "at_most_one lists every member and the set ones" do
       group_error(GroupSpec::AtMostOneCmd, ["--cert", "/etc/c", "--no-tls"]).should eq "group `tls` allows at most one of --cert, --no-tls (set: --cert, --no-tls)"

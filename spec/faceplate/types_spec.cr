@@ -21,6 +21,149 @@ private struct Coordinate
   end
 end
 
+module TypesBehaviorSpec
+  class_property parse_call_count : Int32 = 0
+
+  struct CountedRemote
+    include Faceplate::Parsable
+    property value : String
+
+    def initialize(@value : String)
+    end
+
+    def self.parse(raw : String) : self
+      TypesBehaviorSpec.parse_call_count += 1
+      new(raw)
+    end
+  end
+
+  class RemoteApp < Faceplate::Command
+    option remote : CountedRemote?
+
+    def call : Int32?
+      0
+    end
+  end
+
+  struct MultiParsable
+    include Faceplate::Parsable
+
+    class_property parsed_value : String? = nil
+
+    def self.parse(n : Int32) : self
+      new
+    end
+
+    def self.parse(raw : String) : self
+      MultiParsable.parsed_value = raw
+      new
+    end
+  end
+
+  class MultiParsableApp < Faceplate::Command
+    option value : MultiParsable
+
+    def call : Int32?
+      0
+    end
+  end
+
+  class InheritedParsableParent
+    include Faceplate::Parsable
+
+    class_property parsed_value : String? = nil
+    getter raw : String
+
+    def initialize(@raw : String)
+    end
+
+    def self.parse(raw : String) : self
+      InheritedParsableParent.parsed_value = raw
+      new(raw)
+    end
+  end
+
+  class InheritedParsableChild < InheritedParsableParent
+  end
+
+  class InheritedParsableApp < Faceplate::Command
+    option value : InheritedParsableChild?
+
+    def call : Int32?
+      0
+    end
+  end
+
+  struct NamespacedParsable
+    include Faceplate::Parsable
+
+    class_property parsed_value : String? = nil
+    getter raw : String
+
+    def initialize(@raw : String)
+    end
+
+    def self.parse(raw : String) : NamespacedParsable
+      NamespacedParsable.parsed_value = raw
+      new(raw)
+    end
+  end
+
+  class NamespacedParsableApp < Faceplate::Command
+    option value : NamespacedParsable?
+
+    def call : Int32?
+      0
+    end
+  end
+
+  struct DefaultedParsable
+    include Faceplate::Parsable
+
+    class_property parsed_value : String? = nil
+    getter raw : String
+
+    def initialize(@raw : String)
+    end
+
+    def self.parse(raw : String, strict : Bool = true) : self
+      DefaultedParsable.parsed_value = raw
+      new(raw)
+    end
+  end
+
+  class DefaultedParsableApp < Faceplate::Command
+    option value : DefaultedParsable?
+
+    def call : Int32?
+      0
+    end
+  end
+
+  struct UnionParsable
+    include Faceplate::Parsable
+
+    class_property parsed_value : String? = nil
+    getter raw : String
+
+    def initialize(@raw : String)
+    end
+
+    def self.parse(raw : String | Symbol) : self
+      UnionParsable.parsed_value = raw.to_s
+      new(raw.to_s)
+    end
+  end
+
+  class UnionParsableApp < Faceplate::Command
+    option value : UnionParsable?
+
+    def call : Int32?
+      0
+    end
+  end
+end
+
 describe Faceplate::Types do
   describe ".parse_bool" do
     it "accepts truthy forms" do
@@ -132,6 +275,57 @@ describe Faceplate::Types do
       coord = Faceplate::Types.parse("1.0,2.0", Coordinate)
       coord.lat.should eq 1.0
       coord.lon.should eq 2.0
+    end
+  end
+
+  describe "Parsable integration" do
+    it "calls user parsers once during normal argv parsing" do
+      TypesBehaviorSpec.parse_call_count = 0
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::RemoteApp, ["--remote", "ok"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec.parse_call_count.should eq 1
+    end
+
+    it "does not call user parsers during help pre-scan" do
+      TypesBehaviorSpec.parse_call_count = 0
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::RemoteApp, ["--remote", "ok", "--help"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec.parse_call_count.should eq 0
+    end
+
+    it "accepts any one-argument overload matching the String to self contract" do
+      TypesBehaviorSpec::MultiParsable.parsed_value = nil
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::MultiParsableApp, ["--value", "hello"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec::MultiParsable.parsed_value.should eq "hello"
+    end
+
+    it "accepts a Parsable type whose `self.parse` is inherited" do
+      TypesBehaviorSpec::InheritedParsableParent.parsed_value = nil
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::InheritedParsableApp, ["--value", "hi"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec::InheritedParsableParent.parsed_value.should eq "hi"
+    end
+
+    it "accepts an unqualified return type on a namespaced Parsable" do
+      TypesBehaviorSpec::NamespacedParsable.parsed_value = nil
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::NamespacedParsableApp, ["--value", "hi"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec::NamespacedParsable.parsed_value.should eq "hi"
+    end
+
+    it "accepts a `parse(String, defaulted)` overload and parses a field" do
+      TypesBehaviorSpec::DefaultedParsable.parsed_value = nil
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::DefaultedParsableApp, ["--value", "hi"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec::DefaultedParsable.parsed_value.should eq "hi"
+    end
+
+    it "accepts a `parse(String | Symbol)` union-arg overload and parses a field" do
+      TypesBehaviorSpec::UnionParsable.parsed_value = nil
+      result = Faceplate::TestRunner.run(TypesBehaviorSpec::UnionParsableApp, ["--value", "hi"])
+      result.exit_code.should eq 0
+      TypesBehaviorSpec::UnionParsable.parsed_value.should eq "hi"
     end
   end
 end
