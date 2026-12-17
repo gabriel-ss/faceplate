@@ -56,6 +56,7 @@ module Faceplate
       macro finished
         __faceplate_check_zeroarg_shadowing
         __faceplate_emit_builtins
+        __faceplate_source_queries
         __faceplate_precompute_merged
         __faceplate_finalize_subcommands
         __faceplate_finalize_call_shape
@@ -208,7 +209,7 @@ module Faceplate
 
     def check_required : Nil
       self.class.schema.each_field do |field|
-        __faceplate_missing(field) if field.required? && __faceplate_source_of(field.name).none?
+        __faceplate_missing(field) if field.required? && !provided?(field.name)
       end
     end
 
@@ -249,7 +250,7 @@ module Faceplate
 
     # A switch counts only when true and a count flag only above zero; a default never counts.
     def __faceplate_field_set?(name : String) : Bool
-      return false if __faceplate_source_of(name).none?
+      return false unless provided?(name)
       {% for ivar in @type.instance_vars %}
         {% field = ivar.annotation(::Faceplate::Field) %}
         {% if field && field[:switch] %}
@@ -274,7 +275,7 @@ module Faceplate
       schema.find_subcommand(name).try(&.klass)
     end
 
-    def __faceplate_set(name : String, raw : String, source : ::Faceplate::Sources::Source, label : String? = nil) : Nil
+    def __faceplate_set(name : String, raw : String, source : ::Faceplate::Source, label : String? = nil) : Nil
       {% for ivar in @type.instance_vars %}
         {% if field = ivar.annotation(::Faceplate::Field) %}
           return __faceplate_set_{{ ivar.name }}(raw, source) if name == {{ field[:name] }}
@@ -303,16 +304,20 @@ module Faceplate
       "`#{self.class.schema.display_label_for(name)}`"
     end
 
-    def __faceplate_source_of(name : String) : ::Faceplate::Sources::Source
+    def provided?(name : String) : Bool
+      !source_of(name).default?
+    end
+
+    def source_of(name : String) : ::Faceplate::Source
       {% for ivar in @type.instance_vars %}
         {% if field = ivar.annotation(::Faceplate::Field) %}
           return @{{ ivar.name }}__source if name == {{ field[:name] }}
         {% end %}
       {% end %}
-      raise ::Faceplate::InternalError.new("internal: __faceplate_source_of called with unknown field #{name.inspect}")
+      raise ::ArgumentError.new("unknown field #{name.inspect} on #{self.class}")
     end
 
-    def __faceplate_increment(name : String, source : ::Faceplate::Sources::Source, label : String? = nil) : Nil
+    def __faceplate_increment(name : String, source : ::Faceplate::Source, label : String? = nil) : Nil
       {% for ivar in @type.instance_vars %}
         {% if (field = ivar.annotation(::Faceplate::Field)) && field[:accumulate] %}
           return __faceplate_increment_{{ ivar.name }}(source, label) if name == {{ field[:name] }}

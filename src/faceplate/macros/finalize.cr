@@ -86,6 +86,28 @@ module Faceplate
       {% end %}
     end
 
+    private macro __faceplate_source_queries
+      {% unless FACEPLATE_FIELD_NAMES.empty? %}
+        private enum FaceplateSourceField
+          {% for name in FACEPLATE_FIELD_NAMES %}
+            {{ name.capitalize.id }}
+          {% end %}
+        end
+
+        def source_of(name : FaceplateSourceField) : ::Faceplate::Source
+          case name
+          {% for field in FACEPLATE_FIELD_NAMES %}
+          in FaceplateSourceField::{{ field.capitalize.id }} then @{{ field.id }}__source
+          {% end %}
+          end
+        end
+
+        def provided?(name : FaceplateSourceField) : ::Bool
+          !source_of(name).default?
+        end
+      {% end %}
+    end
+
     private macro __faceplate_precompute_merged
       {%
         root_first = [] of ::Object

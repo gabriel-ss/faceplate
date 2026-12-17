@@ -7,7 +7,7 @@ module Faceplate::Sources
     instance.class.schema.each_field do |field|
       next unless variable = field.env
       next unless raw = env[variable]?
-      next if instance.__faceplate_source_of(field.name).argv?
+      next if instance.source_of(field.name).argv?
       label = "env `#{variable}`"
       begin
         if delimiter = field.env_split

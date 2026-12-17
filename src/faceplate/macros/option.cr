@@ -310,7 +310,7 @@ module Faceplate
       {% else %}
         @{{ field_name }} : {{ field_type }} = nil
       {% end %}
-      @{{ field_name }}__source : ::Faceplate::Sources::Source = ::Faceplate::Sources::Source::None
+      @{{ field_name }}__source : ::Faceplate::Source = ::Faceplate::Source::Default
 
       def {{ field_name }} : {{ field_type }}
         value = @{{ field_name }}
@@ -331,7 +331,7 @@ module Faceplate
         end
       {% end %}
 
-      def __faceplate_set_{{ field_name }}(raw : ::String, source : ::Faceplate::Sources::Source) : ::Nil
+      def __faceplate_set_{{ field_name }}(raw : ::String, source : ::Faceplate::Source) : ::Nil
         {% if is_hash %}
           key_raw, sep, val_raw = raw.partition('=')
           raise ::Faceplate::ParseError.new("expected `key=value`, got #{raw.inspect}") if sep.empty?
@@ -355,7 +355,7 @@ module Faceplate
       end
 
       {% if accumulate %}
-        def __faceplate_increment_{{ field_name }}(source : ::Faceplate::Sources::Source, label : ::String? = nil) : ::Nil
+        def __faceplate_increment_{{ field_name }}(source : ::Faceplate::Source, label : ::String? = nil) : ::Nil
           if source.argv? && !@{{ field_name }}__source.argv?
             @{{ field_name }} = {{ parse_type }}.new(0)
           end

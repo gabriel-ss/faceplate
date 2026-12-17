@@ -1,9 +1,11 @@
 module Faceplate
+  enum Source
+    Default
+    Env
+    Argv
+  end
+
   module Sources
-    enum Source
-      None
-      Env
-      Argv
-    end
+    alias Source = ::Faceplate::Source
   end
 end
