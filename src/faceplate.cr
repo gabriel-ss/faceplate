@@ -16,6 +16,7 @@ require "./faceplate/macros/builtins"
 require "./faceplate/macros/finalize"
 require "./faceplate/builtin"
 require "./faceplate/parser/dispatcher"
+require "./faceplate/runtime"
 require "./faceplate/tree_walker"
 
 require "./faceplate/shard_version"
