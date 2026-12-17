@@ -29,6 +29,7 @@ module RuntimeBehaviorSpec
   end
 
   class ProgramNameApp < Faceplate::Command
+    builtin_man
     option verbose : Bool = false, short: "v", description: "Verbose"
 
     def call : Int32?
@@ -525,6 +526,23 @@ describe Faceplate::Runtime do
         env: {"RUNTIME_COUNT" => "not-int"},
       )
       result.success?.should be_true
+    end
+
+    it "uses an explicit `program_name` for both help and generated artifacts" do
+      stdout = IO::Memory.new
+      Faceplate::Runtime.run(
+        RuntimeBehaviorSpec::ProgramNameApp, argv: ["--help"],
+        stdout: stdout, stderr: IO::Memory.new, program_name: "custom-tool",
+      )
+      stdout.to_s.should contain "custom-tool"
+
+      man = IO::Memory.new
+      Faceplate::Runtime.run(
+        RuntimeBehaviorSpec::ProgramNameApp, argv: ["--generate-man"],
+        stdout: man, stderr: IO::Memory.new, program_name: "custom-tool",
+      )
+      man.to_s.should contain "custom\\-tool"
+      man.to_s.should_not contain "program-name-app"
     end
 
     it "scrubs control chars from an explicit `program_name` before rendering help" do

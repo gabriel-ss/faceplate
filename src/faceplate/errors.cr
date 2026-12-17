@@ -44,6 +44,20 @@ module Faceplate
     end
   end
 
+  class EmitArtifact < Sentinel
+    enum Kind
+      Man
+      Markdown
+    end
+
+    getter kind : Kind
+    getter argument : String?
+
+    def initialize(@kind : Kind, @argument : String? = nil)
+      super("emit #{kind}")
+    end
+  end
+
   class Exit < Sentinel
     getter code : Int32
 

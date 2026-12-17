@@ -1,4 +1,5 @@
 require "../sources/source"
+require "./artifacts"
 require "./dispatcher"
 
 module Faceplate::Parser
@@ -6,6 +7,7 @@ module Faceplate::Parser
     getter positionals_seen : Int32 = 0
     getter first_positional : String?
     getter pending_actions = [] of ActionInfo
+    getter(artifacts : Artifacts) { Artifacts.new }
     private getter(arguments : Array(FieldInfo)) { @dispatch.leaf.schema.arguments }
     @arg_index = 0
 
@@ -42,7 +44,7 @@ module Faceplate::Parser
         value = following.raw
       end
 
-      return unless @instance
+      return unless @instance || field.builtin_kind
       label = "`#{binding.flag}`"
       raw = value || "true"
       if instance = @instance
@@ -52,6 +54,8 @@ module Faceplate::Parser
           raw = negate(raw, label) if field.negation == binding.name
           instance.__faceplate_set(field.name, raw, :argv, label)
         end
+      else
+        artifacts.set(field, raw, label)
       end
     end
 

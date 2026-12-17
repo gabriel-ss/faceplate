@@ -28,5 +28,23 @@ module Faceplate
         raise ::Faceplate::ShowVersion.new
       end
     end
+
+    class ManCommand < Faceplate::Command
+      disable_builtins
+      description "Generate man page (roff)"
+
+      def call : Int32?
+        raise ::Faceplate::EmitArtifact.new(::Faceplate::EmitArtifact::Kind::Man)
+      end
+    end
+
+    class DocsCommand < Faceplate::Command
+      disable_builtins
+      description "Generate Markdown documentation"
+
+      def call : Int32?
+        raise ::Faceplate::EmitArtifact.new(::Faceplate::EmitArtifact::Kind::Markdown)
+      end
+    end
   end
 end

@@ -5,6 +5,8 @@ module Faceplate
     BUILTIN_KINDS = {
       help:    {ivar: "help", flag: "--help", short: "-h", on: true, description: "Show this help", command: "::Faceplate::Builtin::HelpCommand"},
       version: {ivar: "version", flag: "--version", short: "-V", on: true, description: "Show version", command: "::Faceplate::Builtin::VersionCommand"},
+      man:     {ivar: "generate_man", flag: "--generate-man", short: nil, on: false, description: "Generate man page (roff)", command: "::Faceplate::Builtin::ManCommand"},
+      docs:    {ivar: "generate_docs", flag: "--generate-docs", short: nil, on: false, description: "Generate Markdown documentation", command: "::Faceplate::Builtin::DocsCommand"},
     }
 
     {% for kind in BUILTIN_KINDS.keys %}

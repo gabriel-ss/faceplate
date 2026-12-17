@@ -4,6 +4,8 @@ require "./help/renderer"
 require "./style"
 require "./sources/env"
 require "./builtin"
+require "./generators/docs"
+require "./generators/man"
 
 module Faceplate
   module Runtime
@@ -53,7 +55,7 @@ module Faceplate
         instance = dispatch.leaf.new
         instance.__faceplate_inject_io(stdin, stdout, stderr)
         execute(instance, dispatch, env)
-      rescue signal : ShowHelp | ShowVersion
+      rescue signal : ShowHelp | ShowVersion | EmitArtifact
         if resolved = dispatcher.result?
           render(resolved, signal, stdout, stderr, env)
         else
@@ -85,6 +87,7 @@ module Faceplate
         matcher.pending_actions.each { |action| action.early_handler.not_nil!.call(context) }
       end
       return if partial
+      matcher.artifacts.check(schema, matcher.positionals_seen, matcher.first_positional)
       if matcher.positionals_seen == 0 && schema.has_subcommands? && !schema.has_own_call?
         raise ShowHelp.new(implicit: true)
       end
@@ -148,7 +151,7 @@ module Faceplate
                        stdout : IO, stderr : IO, env : Hash(String, String)) : Int32
       path = dispatch.path.dup
       names = dispatch.path_names.dup
-      if path.size > 1 && {Builtin::HelpCommand, Builtin::VersionCommand}.includes?(path.last)
+      if path.size > 1 && {Builtin::HelpCommand, Builtin::VersionCommand, Builtin::DocsCommand, Builtin::ManCommand}.includes?(path.last)
         path.pop
         names.pop
       end
@@ -170,6 +173,8 @@ module Faceplate
         target.puts path.last.format_help(path.last.schema, names, version)
       when ShowVersion
         target.puts(version || "unknown")
+      when EmitArtifact
+        target.puts generate(path.last, names, version, signal)
       else
         raise signal
       end
@@ -177,7 +182,7 @@ module Faceplate
       implicit ? 2 : 0
     rescue signal : Exit
       report_exit(signal, stderr)
-    rescue err : ParseError
+    rescue err : ParseError | CommandNameError
       print_error(stderr, env, err.message.to_s)
       2
     rescue err : IO::Error
@@ -185,6 +190,15 @@ module Faceplate
       render_uncaught_exception(err, stderr, env)
     rescue err
       render_uncaught_exception(err, stderr, env)
+    end
+
+    private def generate(command : Command.class, names : Array(String), version : String?, signal : EmitArtifact) : String
+      case signal.kind
+      in .man?
+        Generators::Man.render(command, command_name: names.join(' '), version: version)
+      in .markdown?
+        Generators::Docs.render(command, command_name: names.join(' '), version: version)
+      end
     end
   end
 

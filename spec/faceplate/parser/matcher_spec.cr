@@ -133,6 +133,7 @@ module ParserMatcherBehaviorSpec
   end
 
   class MalformedPrescan < Faceplate::Command
+    builtin_man
     option verbose : Int32 = 0, short: "v", accumulate: true
     option mode : String?
     option no_color : Bool = false, negation: "color"
@@ -798,6 +799,21 @@ describe Faceplate::Parser::Matcher do
   end
 
   describe "malformed builtin pre-scan tokens" do
+    it "keeps generator values on parsed commands without emitting artifacts" do
+      parsed = ParserMatcherBehaviorSpec::MalformedPrescan.parse(["--generate-man"])
+      parsed.generate_man.should be_true
+    end
+
+    it "rejects malformed generator switches during both parse and run" do
+      argv = ["--generate-man=bad"]
+      expect_raises(Faceplate::ParseError, /--generate-man/) do
+        ParserMatcherBehaviorSpec::MalformedPrescan.parse(argv)
+      end
+      result = Faceplate::TestRunner.run(ParserMatcherBehaviorSpec::MalformedPrescan, argv)
+      result.exit_code.should eq 2
+      result.stderr.should contain "--generate-man"
+    end
+
     it "errors on unknown short before help" do
       result = Faceplate::TestRunner.run(ParserMatcherBehaviorSpec::MalformedPrescan, ["-z", "--help"])
       result.exit_code.should_not eq 0

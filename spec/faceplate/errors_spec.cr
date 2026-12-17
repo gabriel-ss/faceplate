@@ -5,6 +5,8 @@ describe "Faceplate exception hierarchy" do
     Faceplate::Exit.new(0).is_a?(Faceplate::Error).should be_false
     Faceplate::ShowHelp.new.is_a?(Faceplate::Error).should be_false
     Faceplate::ShowVersion.new.is_a?(Faceplate::Error).should be_false
+    Faceplate::EmitArtifact.new(Faceplate::EmitArtifact::Kind::Man)
+      .is_a?(Faceplate::Error).should be_false
   end
 
   it "roots the sentinels under Faceplate::Sentinel" do
