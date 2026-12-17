@@ -29,6 +29,18 @@ module Faceplate
       end
     end
 
+    class CompletionCommand < Faceplate::Command
+      disable_builtins
+      description "Generate shell completion script"
+      argument shell : String, description: "Target shell (bash, zsh, fish)" do
+        completion { |_partial| %w[bash zsh fish] }
+      end
+
+      def call : Int32?
+        raise ::Faceplate::EmitArtifact.new(::Faceplate::EmitArtifact::Kind::Completion, shell)
+      end
+    end
+
     class ManCommand < Faceplate::Command
       disable_builtins
       description "Generate man page (roff)"

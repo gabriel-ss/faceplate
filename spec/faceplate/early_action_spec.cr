@@ -164,6 +164,13 @@ describe "early actions" do
     EarlyActionSpec::Worker.events.should eq ["early"]
   end
 
+  it "does not execute early handlers during the completion protocol" do
+    result = Faceplate::TestRunner.run(EarlyActionSpec::Worker, %w[__faceplate_complete -- --probe --])
+    result.exit_code.should eq 0
+    result.stdout.should contain "--probe"
+    EarlyActionSpec::Worker.events.should be_empty
+  end
+
   it "does not fire actions during parse, including inherited early handlers" do
     app = EarlyActionSpec::Worker
     app.parse(%w[--probe --dump --usage --release --task job]).task.should eq "job"

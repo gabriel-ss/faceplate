@@ -261,6 +261,15 @@ module Faceplate
       true
     end
 
+    def self.__faceplate_complete(field_name : String, current : String) : Array(String)
+      {% for ivar in @type.instance_vars %}
+        {% if (field = ivar.annotation(::Faceplate::Field)) && field[:dynamic_completion] %}
+          return __faceplate_complete_{{ ivar.name }}(current) if field_name == {{ field[:name] }}
+        {% end %}
+      {% end %}
+      [] of String
+    end
+
     def self.resolve_subcommand(name : String) : (::Faceplate::Command.class)?
       schema.find_subcommand(name).try(&.klass)
     end

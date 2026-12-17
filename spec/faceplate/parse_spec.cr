@@ -12,6 +12,9 @@ module ParseSpec
 
   class Task < Faceplate::Command
     class_property events = [] of String
+    builtin_man
+    builtin_completion
+    builtin_docs
     option task : String do
       validate do |value|
         Task.events << "validate"
@@ -75,6 +78,14 @@ describe ".parse" do
   it "requires a verb on pure routers and rejects unknown verbs" do
     expect_raises(Faceplate::ParseError, /missing subcommand/) { ParseSpec::Root.parse(["jobs"]) }
     expect_raises(Faceplate::ParseError, /unknown command/) { ParseSpec::Root.parse(["jobs", "bogus"]) }
+  end
+
+  it "checks action syntax but never executes actions or renders builtins" do
+    parsed = ParseSpec::Task.parse(%w[--task test --help --version --dump --generate-man --generate-docs --generate-completion bash])
+    parsed.task.should eq "test"
+    expect_raises(Faceplate::ParseError) { ParseSpec::Task.parse(%w[--task test --dump=yes]) }
+    expect_raises(Faceplate::ParseError) { ParseSpec::Task.parse(%w[--task test --generate-completion]) }
+    ParseSpec::Task.events.should eq ["validate"]
   end
 
   it "raises parse errors without calling error hooks or bypassing constraints" do

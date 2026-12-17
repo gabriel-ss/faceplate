@@ -46,6 +46,7 @@ module Faceplate
 
   class EmitArtifact < Sentinel
     enum Kind
+      Completion
       Man
       Markdown
     end

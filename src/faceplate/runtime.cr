@@ -4,6 +4,8 @@ require "./help/renderer"
 require "./style"
 require "./sources/env"
 require "./builtin"
+require "./completion_engine"
+require "./generators/completion"
 require "./generators/docs"
 require "./generators/man"
 
@@ -40,6 +42,10 @@ module Faceplate
       stderr : IO = STDERR,
       program_name : String? = nil,
     ) : Int32
+      if argv.first? == "__faceplate_complete" && argv[1]? == "--"
+        return CompletionEngine.handle(app, argv[1..], stdout, env)
+      end
+
       previous_colorize = Colorize.enabled?
       display_name = Text.scrub_command_name(program_name || File.basename(PROGRAM_NAME))
       dispatcher = Parser::Dispatcher.new(app, argv, display_name)
@@ -151,7 +157,7 @@ module Faceplate
                        stdout : IO, stderr : IO, env : Hash(String, String)) : Int32
       path = dispatch.path.dup
       names = dispatch.path_names.dup
-      if path.size > 1 && {Builtin::HelpCommand, Builtin::VersionCommand, Builtin::DocsCommand, Builtin::ManCommand}.includes?(path.last)
+      if path.size > 1 && {Builtin::HelpCommand, Builtin::VersionCommand, Builtin::DocsCommand, Builtin::ManCommand, Builtin::CompletionCommand}.includes?(path.last)
         path.pop
         names.pop
       end
@@ -194,6 +200,9 @@ module Faceplate
 
     private def generate(command : Command.class, names : Array(String), version : String?, signal : EmitArtifact) : String
       case signal.kind
+      in .completion?
+        shell = signal.argument.presence || raise ParseError.new("completion requires a shell argument (bash, zsh, fish)")
+        Generators::Completion.generate(shell, command, command_name: names.first)
       in .man?
         Generators::Man.render(command, command_name: names.join(' '), version: version)
       in .markdown?
