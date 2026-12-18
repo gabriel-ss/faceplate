@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - name: Check formatting
+        run: crystal tool format --check src spec examples
+      - uses: actions/checkout@v4
+        with:
+          repository: crystal-ameba/ameba
+          ref: 9a19f5f98abdf792a5a0ef6ca5c5d89459740e2f
+          path: .tools/ameba
+          persist-credentials: false
+      - name: Build Ameba 1.7.0
+        working-directory: .tools/ameba
+        run: shards build ameba --no-debug --threads=2
+      - name: Lint
+        run: .tools/ameba/bin/ameba src spec examples
+      - name: Check library reachability from the full spec suite
+        shell: bash
+        run: |
+          shopt -s globstar
+          printf 'require "./%s"\n' spec/**/*_spec.cr |
+            crystal tool unreachable --check --exclude spec --stdin-filename "$PWD/reachability.cr"
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crystal: ["1.20.2", latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: ${{ matrix.crystal }}
+      - name: Install shells for completion tests
+        run: sudo apt-get update && sudo apt-get install -y fish zsh
+      - name: Run specs in memory-bounded batches
+        shell: bash
+        run: |
+          shopt -s globstar
+          specs=(spec/**/*_spec.cr)
+          for ((offset = 0; offset < ${#specs[@]}; offset += 10)); do
+            crystal spec --no-debug --threads 2 "${specs[@]:offset:10}"
+          done

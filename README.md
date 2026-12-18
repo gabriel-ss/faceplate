@@ -364,9 +364,15 @@ From a checkout of this repository:
 ## Contributing
 
 Fork the repository, create a branch, and add a spec for your change. Run
-`crystal tool format src spec examples` and `crystal spec` before opening a
-pull request. The compile-error specs invoke the compiler for each case;
-use `crystal spec spec/faceplate/schema_spec.cr` for a quick focused run.
+`crystal tool format --check src spec examples`, `ameba` (1.7.0), and
+`crystal spec` before opening a pull request. The compile-error specs invoke
+the compiler for each case. For a quick check, run a single file such as
+`crystal spec spec/faceplate/schema_spec.cr`.
+
+[CI](.github/workflows/ci.yml) runs the specs in batches on the minimum
+supported Crystal version and the latest stable release. It checks library
+reachability against all specs together, since any single CLI uses only a
+subset of Faceplate. Install Bash, Zsh, and Fish to exercise all shell tests.
 
 ## License
 
