@@ -128,8 +128,9 @@ examples of declarations inside a command:
 Faceplate also parses enums, floats, `URI`, RFC 3339 timestamps, durations
 like `1h30m`, and [your own types](docs/arguments.md#reject-invalid-custom-values).
 For a repeated option, a scalar keeps the last value and an array collects
-all values. Put a variadic positional last. In a [wrapper](docs/arguments.md#forward-arguments-to-another-program),
-`passthrough: true` preserves flags and separators after the first forwarded word.
+all values. Put a variadic positional last. For a [wrapper](docs/arguments.md#forward-arguments-to-another-program)
+with `COMMAND [ARGS...]`, put `passthrough: true` on the required `command`
+argument so `ls -la` forwards `-la` instead of parsing it as a wrapper flag.
 
 ## Validation and errors
 

@@ -58,9 +58,35 @@ raises an error; other getters still return their initial values.
 
 ## Forward arguments to another program
 
-Use `passthrough: true` on a final `Array(String)` argument when writing a
-wrapper. Faceplate parses wrapper options until the **first value of that
-array**, then preserves every remaining word, including `--help` and `--`.
+Mark the positional that should stop option parsing with `passthrough: true`.
+Faceplate parses that positional normally. Every token after it, including
+`--help`, a recognized wrapper option, or a literal `--`, is positional.
+
+For `COMMAND [ARGS...]`, mark the required command, not the optional array:
+
+```crystal
+require "faceplate"
+
+class Wrapper < Faceplate::Command
+  option file : Path?, short: "f"
+  argument command : String, passthrough: true
+  argument args : Array(String)
+end
+
+plan = Wrapper.parse(%w[-f prod.env grep -f patterns.txt])
+puts plan.file
+puts plan.command
+p plan.args
+```
+
+The wrapper gets `prod.env`, the required command is `grep`, and `args` is
+`["-f", "patterns.txt"]`. `Wrapper.parse(%w[ls -la])` works without a
+separator. To pass a command whose name starts with a dash, put `--` **before**
+the command. A `--` after the command is forwarded instead.
+
+If you want the program and its arguments together, mark the final
+`Array(String)` instead. Forwarding starts at the **first element of that
+array**. Only one positional per command may set the boundary.
 
 ```crystal
 require "faceplate"

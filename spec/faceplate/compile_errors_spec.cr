@@ -74,14 +74,36 @@ describe "compile-time errors" do
   end
 
   describe "passthrough declarations" do
-    it "rejects passthrough on a scalar or parsed array" do
-      ["String", "Array(Int32)"].each do |type|
-        assert_compile_error <<-SNIPPET, "requires a final `Array(String)`"
-            class Wrapper < Faceplate::Command
-              argument args : #{type}, passthrough: true
-            end
-          SNIPPET
-      end
+    it "rejects passthrough on a non-string array" do
+      assert_compile_error <<-SNIPPET, "requires a scalar or a final `Array(String)`"
+          class Wrapper < Faceplate::Command
+            argument args : Array(Int32), passthrough: true
+          end
+        SNIPPET
+    end
+
+    it "rejects two forwarding boundaries, including inherited declarations" do
+      assert_compile_error <<-SNIPPET, "already starts passthrough"
+          abstract class Base < Faceplate::Command
+            argument command : String, passthrough: true
+          end
+          class Wrapper < Base
+            argument args : Array(String), passthrough: true
+          end
+        SNIPPET
+    end
+
+    it "checks for another passthrough boundary when an ancestor is reopened" do
+      assert_compile_error <<-SNIPPET, "already starts passthrough"
+          abstract class Base < Faceplate::Command
+          end
+          class Wrapper < Base
+            argument args : Array(String), passthrough: true
+          end
+          class Base
+            argument program : String, passthrough: true
+          end
+        SNIPPET
     end
 
     it "rejects passthrough on named options" do

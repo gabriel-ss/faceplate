@@ -119,7 +119,12 @@ module Faceplate
           root_first.unshift(a)
           a.constant("FACEPLATE_HOOKS_AFTER").each { |h| FACEPLATE_MERGED_HOOKS_AFTER << h }
         end
+        boundary = nil
         root_first.each do |a|
+          a.constant("FACEPLATE_PASSTHROUGH").each do |field|
+            raise "argument `#{boundary.id}` already starts passthrough; remove `passthrough: true` from `#{field.id}`" if boundary
+            boundary = field
+          end
           a.constant("FACEPLATE_VALIDATORS").each { |v| FACEPLATE_MERGED_VALIDATORS << v }
           a.constant("FACEPLATE_ACTIONS").each { |entry| FACEPLATE_MERGED_ACTION_NAMES << entry[:name] unless entry[:early] }
           a.constant("FACEPLATE_HOOKS_BEFORE").each { |h| FACEPLATE_MERGED_HOOKS_BEFORE << h }

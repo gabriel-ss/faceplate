@@ -163,7 +163,8 @@ module Faceplate
         passthrough = opts.has_key?(:passthrough) ? opts[:passthrough] : false
         if opts.has_key?(:passthrough)
           raise "`passthrough:` on #{ref.id} expects a Bool literal (`true` or `false`)" unless passthrough.is_a?(BoolLiteral)
-          raise "`passthrough:` requires a final `Array(String)` argument; got `#{field_type}` on `#{field_name}`" unless resolved == ::Array(::String)
+          raise "`passthrough:` requires a scalar or a final `Array(String)` argument; got `#{field_type}` on `#{field_name}`" if multi && resolved != ::Array(::String)
+          FACEPLATE_PASSTHROUGH << name if passthrough
         end
         raise "Hash positional arguments are not supported; use Array(T) for variadic positionals" if !is_option && is_hash
         if multi && resolved.nilable?

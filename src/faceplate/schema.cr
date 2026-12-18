@@ -294,8 +294,14 @@ module Faceplate
       @actions : Array(ActionInfo) = [] of ActionInfo,
       @has_own_call : Bool = true,
     )
-      if @fields.any?(&.passthrough?)
-        @passthrough_index = @fields.count(&.argument?) - 1
+      positional = 0
+      @fields.each do |field|
+        next unless field.argument?
+        if field.passthrough?
+          @passthrough_index = positional
+          break
+        end
+        positional += 1
       end
     end
 

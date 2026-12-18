@@ -27,8 +27,32 @@ module PassthroughSpec
     end
   end
 
+  class Execute < Faceplate::Command
+    option file : Path?, short: "f"
+    argument command : String, passthrough: true
+    argument args : Array(String)
+
+    def call : Int32?
+      stdout.puts "#{command}:#{args.join('|')}"
+      0
+    end
+  end
+
+  abstract class Connect < Faceplate::Command
+    argument host : String
+    argument port : UInt16 do
+      passthrough true
+    end
+  end
+
+  class Send < Connect
+    flag trace
+    argument data : Array(String)
+  end
+
   class Root < Faceplate::Command
     builtin_completion
+    subcommand Execute
     subcommand Remote, aliases: %w[r]
     subcommand Wrap
   end
@@ -45,6 +69,42 @@ describe "passthrough arguments" do
     schema.passthrough_index.should eq 1
     schema.arguments.last.passthrough?.should be_true
     PassthroughSpec::Ordinary.schema.passthrough_index.should be_nil
+  end
+
+  it "keeps a required command and forwards the very next flag without a separator" do
+    app = PassthroughSpec::Execute
+    app.schema.passthrough_index.should eq 0
+    app.format_help.should contain "<COMMAND> [ARGS...]"
+    expect_raises(Faceplate::ParseError, /missing required argument/) { app.parse(%w[-f env]) }
+    expect_raises(Faceplate::ParseError, /unknown option/) { app.parse(%w[--unknown ls]) }
+    app.parse(%w[ls]).args.should be_empty
+    app.parse(%w[ls -la]).args.should eq %w[-la]
+    parsed = app.parse(%w[-f env grep -f pats.txt --help -- --version])
+    parsed.file.should eq Path["env"]
+    parsed.command.should eq "grep"
+    parsed.args.should eq %w[-f pats.txt --help -- --version]
+    parsed.source_of(:args).argv?.should be_true
+    app.parse(%w[-- -special -- -f]).command.should eq "-special"
+    app.parse(%w[ls -- -la]).args.should eq %w[-- -la]
+  end
+
+  it "honors inherited scalar boundaries, type conversion and ordinary preceding positionals" do
+    app = PassthroughSpec::Send
+    app.schema.passthrough_index.should eq 1
+    parsed = app.parse(%w[example --trace 443 --trace -- -x])
+    parsed.trace?.should be_true
+    parsed.port.should eq 443_u16
+    parsed.data.should eq %w[--trace -- -x]
+    expect_raises(Faceplate::ParseError) { app.parse(%w[example invalid -x]) }
+  end
+
+  it "stops early actions and wrapper completions at the scalar boundary" do
+    app = PassthroughSpec::Root
+    result = Faceplate::TestRunner.run(app, %w[execute ls --help -la])
+    result.exit_code.should eq 0
+    result.stdout.should eq "ls:--help|-la\n"
+    Faceplate::TestRunner.run(app, %w[__faceplate_complete -- execute --]).stdout.should contain "--file"
+    Faceplate::TestRunner.run(app, %w[__faceplate_complete -- execute ls --]).stdout.should be_empty
   end
 
   it "stops recognizing options at the first forwarded value, not an option value" do

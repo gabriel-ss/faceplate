@@ -34,6 +34,7 @@ module Faceplate
       FACEPLATE_EXAMPLES = [] of Nil
       FACEPLATE_CLAIMED_LONGS  = {} of Nil => Nil
       FACEPLATE_CLAIMED_SHORTS = {} of Nil => Nil
+      FACEPLATE_PASSTHROUGH = [] of Nil
       FACEPLATE_VARIADIC_ARG_DECLARED = [] of Nil
       FACEPLATE_OPTIONAL_ARG_DECLARED = [] of Nil
       FACEPLATE_HIDDEN_ARG_DECLARED = [] of Nil
