@@ -73,6 +73,24 @@ describe "compile-time errors" do
     end
   end
 
+  describe "default descriptions" do
+    it "does not let display text hide a required marker" do
+      assert_compile_error <<-SNIPPET, "cannot describe a required field"
+          class App < Faceplate::Command
+            option token : String, default_desc: "from disk"
+          end
+        SNIPPET
+    end
+
+    it "rejects true instead of a default description" do
+      assert_compile_error <<-SNIPPET, "expects a String expression or `false`"
+          class App < Faceplate::Command
+            option token : String = "value", default_desc: true
+          end
+        SNIPPET
+    end
+  end
+
   describe "option macro" do
     it "rejects bare name without TypeDeclaration" do
       assert_compile_error <<-SNIPPET, "option expects `name : Type"
@@ -2436,12 +2454,14 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects `\#{...}` interpolation marker in argument value_name" do
-      assert_compile_error <<-SNIPPET, "expects a String literal"
+    it "resolves interpolated argument placeholders in the declaration scope" do
+      assert_compiles <<-SNIPPET
           class X < Faceplate::Command
-            argument file : String?, value_name: "\#{oops}"
+            LABEL = "INPUT"
+            argument file : String?, value_name: "\#{LABEL}_FILE"
             def call : Int32?; 0; end
           end
+          X.schema
         SNIPPET
     end
   end
@@ -2968,8 +2988,8 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects a non-literal `value_name:` on an option" do
-      assert_compile_error <<-SNIPPET, "expects a String literal"
+    it "accepts a constant `value_name:` on an option" do
+      assert_compiles <<-SNIPPET
           NAME_CONST = "HOST"
           class X < Faceplate::Command
             option host : String?, value_name: NAME_CONST
@@ -2978,8 +2998,8 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects a non-literal `value_name:` on an argument" do
-      assert_compile_error <<-SNIPPET, "expects a String literal"
+    it "accepts a constant `value_name:` on an argument" do
+      assert_compiles <<-SNIPPET
           NAME_CONST = "SRC"
           class X < Faceplate::Command
             argument src : String, value_name: NAME_CONST
@@ -3034,12 +3054,16 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects non-literal `version`" do
-      assert_compile_error <<-SNIPPET, "must be"
-          class X < Faceplate::Command
-            version SOMECONST
-            def call : Int32?; 0; end
+    it "accepts a module version constant" do
+      assert_compiles <<-SNIPPET
+          module App
+            VERSION = "2.1.3"
+            class X < Faceplate::Command
+              version VERSION
+              def call : Int32?; 0; end
+            end
           end
+          App::X.schema.version
         SNIPPET
     end
 

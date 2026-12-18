@@ -62,13 +62,20 @@ Use keywords such as `short: "t"` or setters like `short "t"` in a field
 block. Set each property only once. All three declarations accept:
 
 - `description:` for [help text](help.md).
-- `value_name:` for a value placeholder, normally the uppercase field name.
-  Switches and counts take no value, so they have no placeholder.
+- `value_name:` for a value placeholder. An explicit label replaces the
+  enum choices in help, not in validation or completion. Switches and
+  counts take no value, so they have no placeholder.
+- `default_desc:` to describe a default or `default_desc: false` to hide
+  it. Neither changes the parsed value. Don't supply display text on a
+  required field. Faceplate shows simple literal defaults automatically,
+  but doesn't run default initializers to build help.
 - `hidden: true` to keep a field out of help, generated docs, man pages, and
   completions. It still parses. A hidden required option needs `env:`.
   Hidden positionals must be optional and follow all visible positionals.
 
-These are the only keywords for `argument`. Field blocks can also contain
+`description:`, `value_name:` and `default_desc:` accept `String` expressions
+such as constants or method calls. Faceplate evaluates them in the declaring
+scope when building the cached schema. Field blocks can also contain
 [validation](validation.md) and [completion](completions.md) blocks.
 
 For `option` and `flag`, give names without leading dashes:

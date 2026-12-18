@@ -91,8 +91,9 @@ directly.
 
 ## Supply dynamic text and versions
 
-For localized text, use a constant or a runtime lookup for `description`, field
-descriptions, example descriptions, `epilog`, or `banner`. For example,
+For localized text, use a constant or a runtime lookup for `description`,
+field, action and example descriptions, `epilog`, or `banner`. Names resolve
+in the module or class where you declare them, even for inherited fields. For example,
 `description ENV.fetch("SHIP_SUMMARY", "Preview a release.")` lets a packager
 supply the summary. Faceplate resolves these expressions when it first builds
 the command's schema and caches the result. Choose the locale before that first
@@ -104,11 +105,20 @@ contexts such as Markdown table cells, completion descriptions, man page headers
 and the version in the terminal header collapse runs of control characters to
 spaces.
 
-For `version`, use a nonempty literal or `version :auto`. The latter runs
-`shards version` at compile time against the first readable `shard.yml`,
-starting in the build directory. Build from the application root with `shards`
-installed. Version literals cannot contain control characters, double quotes or
-backslashes.
+`version` accepts a nonempty string expression, including `version VERSION`
+when the application defines a `VERSION` constant. Versions cannot contain
+control characters, double quotes or backslashes. Faceplate checks literals
+at compile time and computed strings when the schema is built.
+
+Alternatively, `version :auto` runs `shards version` at compile time against
+the first readable `shard.yml`, starting in the build directory. Build from
+the application root with `shards` installed.
+
+Use `default_desc: ".env"` to describe a computed default such as
+`Path[".env"]` or `default_desc: false` to hide a sensitive default. This
+only changes the displayed text. Showing help doesn't run initializers to
+find defaults. For enum options, `value_name: "SCOPE"` replaces the list
+of choices in the placeholder without changing validation or completion.
 
 Help and `--version` use the closest nonblank version on the command path,
 starting at the selected command and working back toward the root. With none

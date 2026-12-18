@@ -125,10 +125,12 @@ module Faceplate
             io << '=' << (keys && !keys.empty? ? keys.join('|') { |key| yield key } : "KEY")
           end
           io << '='
-          if (values = @choices) && !values.empty?
+          if label = value_name
+            io << yield label
+          elsif (values = @choices) && !values.empty?
             io << values.join('|') { |value| yield value }
           else
-            io << yield(value_name || (hash? ? "VAL" : long.gsub('-', '_').upcase))
+            io << yield(hash? ? "VAL" : long.gsub('-', '_').upcase)
           end
         end
         io << "..." if multi?

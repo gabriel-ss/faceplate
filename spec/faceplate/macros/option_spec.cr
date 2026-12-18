@@ -25,25 +25,8 @@ private class Sample < Faceplate::Command
     0
   end
 
-  def self.field_annotations
-    {% begin %}
-      {
-        {% for ivar in @type.instance_vars %}
-          {% ann = ivar.annotation(::Faceplate::Field) %}
-          {% if ann %}
-            {{ ivar.name.stringify }} => {
-              kind:        {{ ann[:kind] }},
-              short:       {{ ann[:short] }},
-              long:        {{ ann[:long] }},
-              aliases:     {{ ann[:aliases] }},
-              env:         {{ ann[:env] }},
-              description:        {{ ann[:description] }},
-              has_default: {{ ann[:has_default] }},
-            },
-          {% end %}
-        {% end %}
-      }
-    {% end %}
+  def self.field(name : String)
+    schema.find_by_name(name).not_nil!
   end
 end
 
@@ -53,28 +36,28 @@ describe "field DSL macros" do
       Sample.new.port.should eq 8080
     end
 
-    it "attaches a Faceplate::Field annotation with declared properties" do
-      ann = Sample.field_annotations["port"]
-      ann[:kind].should eq :option
-      ann[:short].should eq "pP"
-      ann[:env].should eq "PORT"
-      ann[:description].should eq "Port to bind to"
-      ann[:has_default].should be_true
+    it "exposes the option's declared properties in the schema" do
+      field = Sample.field("port")
+      field.option?.should be_true
+      field.short.should eq "pP"
+      field.env.should eq "PORT"
+      field.description.should eq "Port to bind to"
+      field.has_default?.should be_true
     end
 
     it "merges block-form properties over kwargs" do
-      ann = Sample.field_annotations["host"]
-      ann[:short].should eq "h"
-      ann[:aliases].should eq ["bind-addr"]
-      ann[:description].should eq "Bind address"
+      field = Sample.field("host")
+      field.short.should eq "h"
+      field.aliases.should eq ["bind-addr"]
+      field.description.should eq "Bind address"
     end
   end
 
   describe "argument" do
-    it "tags it as :argument in the annotation" do
-      ann = Sample.field_annotations["config"]
-      ann[:kind].should eq :argument
-      ann[:has_default].should be_true
+    it "records a positional argument with its default" do
+      field = Sample.field("config")
+      field.argument?.should be_true
+      field.has_default?.should be_true
     end
   end
 
@@ -85,18 +68,19 @@ describe "field DSL macros" do
       sample.dry_run?.should be_false
     end
 
-    it "tags it as :option in the annotation (flag is sugar for Bool option)" do
-      ann = Sample.field_annotations["dry_run"]
-      ann[:kind].should eq :option
-      ann[:short].should eq "n"
-      ann[:has_default].should be_true
+    it "records a flag as a boolean option" do
+      field = Sample.field("dry_run")
+      field.option?.should be_true
+      field.switch?.should be_true
+      field.short.should eq "n"
+      field.has_default?.should be_true
     end
   end
 end
 
-describe "block-form typo guard" do
-  it "raises a compile-time error on unknown setter names" do
-    Sample.field_annotations["host"][:short].should eq "h"
+describe "block-form metadata" do
+  it "preserves the declared short spelling" do
+    Sample.field("host").short.should eq "h"
   end
 end
 

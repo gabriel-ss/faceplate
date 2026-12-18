@@ -35,8 +35,24 @@ module Faceplate
         raise "`example` command is empty — pass the invocation, e.g. `example \"deploy --env prod\"`." if command.empty?
         raise "`example` command contains control characters — an example is a single-line invocation." if command =~ /[\x00-\x1f\x7f]/
         raise "`example` description contains control characters (other than `\\n`)." if description.is_a?(StringLiteral) && description =~ /[\x00-\x09\x0b-\x1f\x7f]/
-        FACEPLATE_EXAMPLES << {command: command, description: description}
+        tag = @type.name.gsub(/_/, "_u").gsub(/::/, "_c")
+        resolver = "__faceplate_example_#{tag}_#{FACEPLATE_EXAMPLES.size}"
+        FACEPLATE_EXAMPLES << {resolver: resolver}
       %}
+
+      def self.{{ resolver.id }} : ::Faceplate::ExampleInfo
+        ::Faceplate::ExampleInfo.new({{ command }}, ({{ description }}).presence)
+      end
+    end
+
+    private UNSAFE_VERSION = /["\\]/
+
+    private def self.__faceplate_version(value : ::String) : ::String
+      raise ::ArgumentError.new("`version` is empty") if value.empty?
+      if value.matches?(::Faceplate::CONTROL_CHARS_PATTERN) || value.matches?(UNSAFE_VERSION)
+        raise ::ArgumentError.new("`version` contains control characters or a quote or backslash")
+      end
+      value
     end
 
     macro version(value)
@@ -44,22 +60,24 @@ module Faceplate
         raise "`version` is declared more than once on `#{@type}` — a command has a single version. Remove the extra declaration." if @type.has_constant?("FACEPLATE_VERSION_DECLARED")
         if value.is_a?(StringLiteral)
           raise "`version` is empty — pass a non-empty version or drop the macro." if value.empty?
-          raise "`version` literal #{value} contains control characters or `\"` / `\\` — these break the generated man page's `.TH` header. Pick a version without those characters." if value =~ /[\x00-\x1f\x7f"\\]/
-        else
-          raise "`version` argument must be `:auto` or a String literal (got `#{value}` :: #{value.class_name})" unless value.is_a?(SymbolLiteral) && value == :auto
+          raise "`version` literal #{value} contains control characters or `\"` / `\\`. Pick a version without those characters." if value =~ ::Faceplate::CONTROL_CHARS_PATTERN || value =~ ::Faceplate::Command.constant("UNSAFE_VERSION")
+        elsif value != :auto && value.class_name.ends_with?("Literal")
+          raise "`version` argument must be `:auto` or a String expression (got `#{value}` :: #{value.class_name})"
         end
       %}
       FACEPLATE_VERSION_DECLARED = true
 
-      def self.faceplate_version : String?
+      def self.faceplate_version : ::String?
         {% if value == :auto %}
           ::Faceplate.parse_shard_version(
             "shard.yml",
             {{ "#{__DIR__}/../../../../../shard.yml" }},
             {{ "#{__DIR__}/../../../shard.yml" }},
           )
-        {% else %}
+        {% elsif value.is_a?(StringLiteral) %}
           {{ value }}
+        {% else %}
+          __faceplate_version({{ value }})
         {% end %}
       end
     end

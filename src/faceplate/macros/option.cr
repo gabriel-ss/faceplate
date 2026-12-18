@@ -11,6 +11,15 @@ module Faceplate
 
     RESERVED_PREDICATE_NAMES = %w[is_a responds_to nil]
 
+    private UNSAFE_VALUE_NAME = /["\\]|\#\{/
+
+    private def self.__faceplate_value_name(value : ::String, field : ::String) : ::String
+      raise ::ArgumentError.new("`value_name:` on #{field} is empty") if value.empty?
+      raise ::ArgumentError.new("`value_name:` on #{field} contains control characters") if value.matches?(::Faceplate::CONTROL_CHARS_PATTERN)
+      raise ::ArgumentError.new("`value_name:` on #{field} contains a quote, backslash or interpolation marker") if value.matches?(UNSAFE_VALUE_NAME)
+      value
+    end
+
     macro option(__fp_decl, **opts, &block)
       __faceplate_field(:option, {{ __fp_decl }}, {{ opts.double_splat }}) {{ block }}
     end
@@ -103,7 +112,7 @@ module Faceplate
         end
         FACEPLATE_FIELD_NAMES << name
 
-        allowed = %w[description value_name hidden]
+        allowed = %w[description value_name default_desc hidden]
         allowed += %w[short long aliases env env_split negation accumulate requires] if is_option
         kwargs = opts.keys
         kwargs.each do |k|
@@ -189,12 +198,15 @@ module Faceplate
 
         raise "`description:` on #{ref.id} contains control characters (other than `\\n`)" if description.is_a?(StringLiteral) && description =~ /[\x00-\x09\x0b-\x1f\x7f]/
         raise "`hidden:` on #{ref.id} expects a Bool literal (`true` or `false`)" unless hidden.is_a?(BoolLiteral)
-        unless value_name.nil?
-          raise "`value_name:` on #{ref.id} expects a String literal" unless value_name.is_a?(StringLiteral)
-          raise "`value_name:` on #{ref.id} is empty" if value_name.empty?
-          raise "`value_name:` on #{ref.id} contains control characters" if value_name =~ ::Faceplate::CONTROL_CHARS_PATTERN
-          raise "`value_name:` on #{ref.id} contains a quote, backslash or interpolation marker" if value_name =~ /["\\]|\#\{/
+        if opts.has_key?(:value_name)
           raise "`value_name:` on #{ref.id} labels a switch or count flag, which takes no value" if is_switch || accumulate
+          if value_name.is_a?(StringLiteral)
+            raise "`value_name:` on #{ref.id} is empty" if value_name.empty?
+            raise "`value_name:` on #{ref.id} contains control characters" if value_name =~ ::Faceplate::CONTROL_CHARS_PATTERN
+            raise "`value_name:` on #{ref.id} contains a quote, backslash or interpolation marker" if value_name =~ ::Faceplate::Command.constant("UNSAFE_VALUE_NAME")
+          elsif value_name.class_name.ends_with?("Literal")
+            raise "`value_name:` on #{ref.id} expects a String expression"
+          end
         end
 
         if active_group = FACEPLATE_GROUP_STACK.last
@@ -251,7 +263,14 @@ module Faceplate
         end
 
         default_desc = nil
-        if enum_choices && (field_default.is_a?(Path) || field_default.is_a?(SymbolLiteral))
+        if opts.has_key?(:default_desc)
+          display = opts[:default_desc]
+          if display != false
+            raise "`default_desc:` cannot describe a required #{ref.id} without a default" if is_required
+            raise "`default_desc:` on #{ref.id} expects a String expression or `false`" if display.class_name.ends_with?("Literal") && !display.is_a?(StringLiteral)
+            default_desc = display
+          end
+        elsif enum_choices && (field_default.is_a?(Path) || field_default.is_a?(SymbolLiteral))
           member = field_default.id.stringify.split("::").last.underscore
           default_desc = member if enum_choices.includes?(member)
         elsif field_default.is_a?(StringLiteral)
@@ -263,43 +282,61 @@ module Faceplate
         end
         validator = opts[:validate]
         completion = opts[:completion]
-        option_label = "`--#{(opts[:long] || name.tr("_", "-")).id}`" if is_option && (validator || accumulate)
+        option_label = "`--#{(opts[:long] || name.tr("_", "-")).id}`" if accumulate
       %}
 
       {% if is_option %}
         __faceplate_register_flags({{ name }}, {{ opts[:short] }}, {{ opts[:long] }}, {{ opts[:aliases] }}, {{ opts[:negation] }})
       {% end %}
 
+      def self.__faceplate_field_{{ field_name }} : ::Faceplate::FieldInfo
+        ::Faceplate::FieldInfo.new(
+          kind: {{ __fp_kind }},
+          name: {{ name }},
+          type_name: {{ field_type.stringify }},
+          short: {{ opts[:short] }},
+          long: {{ opts[:long] }},
+          aliases: {{ opts[:aliases] }},
+          env: {{ env }},
+          env_split: {{ env_split }},
+          description: ({{ description }}).presence,
+          {% if value_name && !value_name.is_a?(StringLiteral) %}
+            value_name: __faceplate_value_name({{ value_name }}, {{ ref }}),
+          {% else %}
+            value_name: {{ value_name }},
+          {% end %}
+          hidden: {{ hidden }},
+          has_default: {{ has_default }},
+          default_desc: {{ default_desc }},
+          section: {{ field_section }},
+          hash: {{ is_hash }},
+          time: {{ targets.includes?(::Time) }},
+          path: {{ targets.includes?(::Path) }},
+          multi: {{ multi }},
+          required: {{ is_required }},
+          choices: {{ enum_choices }},
+          key_choices: {{ key_choices }},
+          dynamic_completion: {{ completion != nil }},
+          {% if is_option %}
+            switch: {{ is_switch }},
+            negation: {{ opts[:negation] }},
+            accumulate: {{ accumulate }},
+            requires: {{ requires }},
+            builtin_kind: {{ FACEPLATE_BUILTIN_FIELD_KINDS[name] }},
+          {% end %}
+        )
+      end
+
       @[::Faceplate::Field(
         kind: {{ __fp_kind }},
         name: {{ name }},
-        type_name: {{ field_type.stringify }},
-        short: {{ opts[:short] }},
-        long: {{ opts[:long] }},
-        aliases: {{ opts[:aliases] }},
-        env: {{ env }},
-        env_split: {{ env_split }},
-        description: {{ description }},
-        value_name: {{ value_name }},
         hidden: {{ hidden }},
-        has_default: {{ has_default }},
-        default_desc: {{ default_desc }},
-        section: {{ field_section }},
-        hash: {{ is_hash }},
-        time: {{ targets.includes?(::Time) }},
-        path: {{ targets.includes?(::Path) }},
         multi: {{ multi }},
         required: {{ is_required }},
-        choices: {{ enum_choices }},
-        key_choices: {{ key_choices }},
         dynamic_completion: {{ completion != nil }},
-        {% if is_option %}
-          switch: {{ is_switch }},
-          negation: {{ opts[:negation] }},
-          accumulate: {{ accumulate }},
-          requires: {{ requires }},
-          builtin_kind: {{ FACEPLATE_BUILTIN_FIELD_KINDS[name] }},
-        {% end %}
+        switch: {{ is_switch }},
+        accumulate: {{ accumulate }},
+        requires: {{ requires }},
       )]
       {% if is_required %}
         @{{ field_name }} : ({{ field_type }})? = nil
@@ -373,18 +410,17 @@ module Faceplate
           FACEPLATE_VALIDATORS << name
           FACEPLATE_ZEROARG_VALIDATORS << name if validator.args.empty?
           value_arg = validator.args.empty? ? "value".id : validator.args.first.id
-          display = (value_name || name.upcase) + (multi ? "..." : "")
-          label = is_option ? option_label : "argument `<#{display.id}>`"
+          prefix = is_option ? "" : "argument "
         %}
         def __faceplate_validate_{{ field_name }} : ::Nil
           {{ value_arg }} = self.{{ field_name }}
           %result = ->() : ::Bool | ::String | ::Nil { {{ validator.body }} }.call
-          case %result
-          when ::String
-            raise ::Faceplate::ParseError.new({{ label }} + ": #{%result}")
-          when false
-            raise ::Faceplate::ParseError.new("validation failed for " + {{ label }})
+          return if %result.nil? || %result == true
+          %label = {{ prefix }} + label_for({{ name }})
+          if %result.is_a?(::String)
+            raise ::Faceplate::ParseError.new("#{%label}: #{%result}")
           end
+          raise ::Faceplate::ParseError.new("validation failed for #{%label}")
         end
       {% end %}
       {% if completion %}

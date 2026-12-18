@@ -58,16 +58,23 @@ module Faceplate
           end
         end
 
-        FACEPLATE_ACTIONS << {
-          name:        action_name,
-          flag:        flag,
-          short:       short,
-          description: description,
-          hidden:      hidden == true,
-          builtin:     FACEPLATE_BUILTIN_FLAGS_EMITTED.includes?(action_name.id),
-          early:       early,
-        }
+        builtin = FACEPLATE_BUILTIN_FLAGS_EMITTED.includes?(action_name.id)
+        FACEPLATE_ACTIONS << {name: action_name, builtin: builtin, early: early}
       %}
+
+      def self.__faceplate_action_info_{{ action_name.id }} : ::Faceplate::ActionInfo
+        ::Faceplate::ActionInfo.new(
+          name: {{ action_name }},
+          flag: {{ flag }},
+          short: {{ short }},
+          description: ({{ description }}).presence,
+          hidden: {{ hidden == true }},
+          builtin: {{ builtin }},
+          {% if early %}
+            early_handler: ->self.__faceplate_early_{{ action_name.id }}(::Faceplate::ActionContext),
+          {% end %}
+        )
+      end
 
       {% if early %}
         {% context = block.args.empty? || block.args.first.id == "_" ? "__faceplate_context".id : block.args.first.id %}

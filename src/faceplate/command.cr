@@ -143,17 +143,13 @@ module Faceplate
             banner: faceplate_banner.presence,
             examples: [
               {% for e in sch_examples %}
-                ::Faceplate::ExampleInfo.new({{ e[:command] }}, {{ e[:description] }}.presence),
+                {{ e[:resolver].id }},
               {% end %}
             ] of ::Faceplate::ExampleInfo,
             aliases: faceplate_aliases,
             fields: [
               {% for ann in field_anns %}
-                ::Faceplate::FieldInfo.new(
-                  {% for key, value in ann.named_args %}
-                    {{ key.id }}: {{ value }}{% if key == "description" %}.presence{% end %},
-                  {% end %}
-                ),
+                __faceplate_field_{{ ann[:name].id }},
               {% end %}
             ] of ::Faceplate::FieldInfo,
             subcommands: [
@@ -176,17 +172,7 @@ module Faceplate
             ] of ::Faceplate::GroupInfo,
             actions: [
               {% for entry in sch_actions %}
-                ::Faceplate::ActionInfo.new(
-                  name:        {{ entry[:name] }},
-                  flag:        {{ entry[:flag] }},
-                  short:       {{ entry[:short] }},
-                  description: {{ entry[:description] }}.presence,
-                  hidden:      {{ entry[:hidden] || false }},
-                  builtin:     {{ entry[:builtin] || false }},
-                  {% if entry[:early] %}
-                    early_handler: ->self.__faceplate_early_{{ entry[:name].id }}(::Faceplate::ActionContext),
-                  {% end %}
-                ),
+                __faceplate_action_info_{{ entry[:name].id }},
               {% end %}
             ] of ::Faceplate::ActionInfo,
             has_own_call: __faceplate_has_own_call?,
