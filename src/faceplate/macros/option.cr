@@ -150,7 +150,7 @@ module Faceplate
         end
 
         resolved = field_type.resolve
-        arms = resolved.union_types.reject { |t| t == ::Nil }
+        arms = resolved.union_types.reject { |arm| arm == ::Nil }
         raise "#{ref.id} can't be typed `Nil`: there's no value to parse." if arms.empty?
         raise "#{ref.id} has a multi-arm union type `#{resolved}`: only `T?` (single non-nil arm) is supported." if arms.size > 1
         base = arms.first
@@ -175,19 +175,19 @@ module Faceplate
         targets = multi ? base.type_vars : [base]
         int_types = %w[Int8 Int16 Int32 Int64 UInt8 UInt16 UInt32 UInt64]
         builtin_types = int_types + %w[Float32 Float64 Bool String Path URI Time Time::Span]
-        targets.each_with_index do |t, index|
+        targets.each_with_index do |target, index|
           if multi
-            raise "#{ref.id} needs a concrete #{container} type" unless t.is_a?(TypeNode)
+            raise "#{ref.id} needs a concrete #{container} type" unless target.is_a?(TypeNode)
             part = is_array ? "element" : (index == 0 ? "key" : "value")
-            raise "#{ref.id} has #{part.id} type `#{t}`: #{container} #{part.id}s must be a single non-nilable type" if t.nilable? || t.union?
-            nested = t.name(generic_args: false)
-            raise "#{ref.id} has a nested-container #{part.id} type `#{t}`. Use a scalar or `Parsable` type." if nested == "Array" || nested == "Hash"
+            raise "#{ref.id} has #{part.id} type `#{target}`: #{container} #{part.id}s must be a single non-nilable type" if target.nilable? || target.union?
+            nested = target.name(generic_args: false)
+            raise "#{ref.id} has a nested-container #{part.id} type `#{target}`. Use a scalar or `Parsable` type." if nested == "Array" || nested == "Hash"
           end
-          unless t < ::Enum || t < ::Faceplate::Parsable || builtin_types.includes?(t.stringify)
-            raise "#{ref.id} has an unsupported parse type `#{t}`. Use a built-in scalar, an enum or a type that includes `Faceplate::Parsable` with `def self.parse(raw : String) : self`."
+          unless target < ::Enum || target < ::Faceplate::Parsable || builtin_types.includes?(target.stringify)
+            raise "#{ref.id} has an unsupported parse type `#{target}`. Use a built-in scalar, an enum or a type that includes `Faceplate::Parsable` with `def self.parse(raw : String) : self`."
           end
         end
-        flags = targets.select { |t| t < ::Enum && t.annotation(::Flags) }
+        flags = targets.select { |target| target < ::Enum && target.annotation(::Flags) }
         unless flags.empty?
           raise "#{ref.id} uses the `@[Flags]` enum `#{flags.map(&.stringify).join("` and `").id}`, which faceplate doesn't support. Use a plain enum and `Array(#{flags.first})` to accept more than one member."
         end
@@ -286,7 +286,7 @@ module Faceplate
         elsif field_default.is_a?(StringLiteral)
           default_desc = field_default
         elsif field_default.is_a?(BoolLiteral)
-          default_desc = field_default.stringify unless is_switch && !field_default
+          default_desc = field_default.stringify if !is_switch || field_default
         elsif numeric_default && !accumulate
           default_desc = numeric_default
         end

@@ -28,8 +28,8 @@ module Faceplate
       new(kind, argument, renderer)
     end
 
-    private def initialize(@kind : Kind, @argument : String?, @renderer : Renderer?)
-      super("emit #{kind}")
+    private def initialize(kind : Kind, argument : String?, @renderer : Renderer?)
+      initialize(kind, argument)
     end
 
     def self.builtin(kind : Kind, argument : String? = nil) : self

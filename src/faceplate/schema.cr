@@ -2,10 +2,10 @@ require "./names"
 require "./action_context"
 
 private macro copy_getter(field)
-  @{{field.var}} : {{field.type}}
+  @{{ field.var }} : {{ field.type }}
 
-  def {{field.var}} : {{field.type}}
-    @{{field.var}}.dup
+  def {{ field.var }} : {{ field.type }}
+    @{{ field.var }}.dup
   end
 end
 
@@ -141,7 +141,7 @@ module Faceplate
 
     def flag_text(& : String -> String) : String
       String.build do |io|
-        short.try &.each_char { |c| io << yield("-#{c}") << ", " }
+        short.try &.each_char { |char| io << yield("-#{char}") << ", " }
         suffix = value_suffix { |text| yield text }
         io << "--" << yield(long) << suffix
         @aliases.each { |name| io << ", --" << yield(name) << suffix }
@@ -149,7 +149,7 @@ module Faceplate
     end
 
     def flag_segment(pad_short : Bool = false) : String
-      text = flag_text { |s| s }
+      text = flag_text { |spelling| spelling }
       if neg = negation
         text += " / --#{neg}"
       end
@@ -221,7 +221,7 @@ module Faceplate
     end
 
     def flag_segment(pad_short : Bool = false) : String
-      parts = [short.try { |s| "-#{s}" }, flag.try { |f| "--#{f}" }]
+      parts = [short.try { |char| "-#{char}" }, flag.try { |name| "--#{name}" }]
       text = parts.compact.join(", ")
       pad_short && short.nil? ? "    #{text}" : text
     end
@@ -309,7 +309,7 @@ module Faceplate
     def usage_lines(path : Array(String)) : Array(String)
       prefix = path.join(' ')
       usage = prefix
-      if @fields.any? { |f| f.option? && !f.hidden? } || @actions.any? { |a| !a.hidden? }
+      if @fields.any? { |field| field.option? && !field.hidden? } || @actions.any? { |action| !action.hidden? }
         usage += " [OPTIONS]"
       end
       if has_subcommands?
@@ -323,7 +323,7 @@ module Faceplate
     end
 
     def visible_options : Array(FieldInfo)
-      @fields.select { |f| f.option? && !f.hidden? }
+      @fields.select { |field| field.option? && !field.hidden? }
     end
 
     def option_sections : Array(NamedTuple(section: String?, options: Array(FieldInfo)))
@@ -375,15 +375,11 @@ module Faceplate
     end
 
     def find_subcommand(raw : String) : SubcommandInfo?
-      @subcommands.find { |s| s.canonical == raw || s.has_alias?(raw) }
+      @subcommands.find { |sub| sub.canonical == raw || sub.has_alias?(raw) }
     end
 
     def has_subcommands? : Bool
       !@subcommands.empty?
-    end
-
-    def has_actions? : Bool
-      !@actions.empty?
     end
 
     def visible_actions : Array(ActionInfo)
@@ -403,7 +399,7 @@ module Faceplate
     end
 
     def visible_arguments : Array(FieldInfo)
-      @fields.select { |f| f.argument? && !f.hidden? }
+      @fields.select { |field| field.argument? && !field.hidden? }
     end
 
     def options : Array(FieldInfo)
@@ -424,10 +420,6 @@ module Faceplate
 
     def find_by_short(ch : Char) : FieldInfo?
       @fields.find { |field| field.option? && field.short.try(&.includes?(ch)) }
-    end
-
-    def owns_long?(name : String) : Bool
-      !!(find_by_long(name) || find_by_negation(name) || find_action_by_flag(name))
     end
 
     def owns_short?(ch : Char) : Bool

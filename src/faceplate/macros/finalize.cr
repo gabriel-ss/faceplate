@@ -127,7 +127,7 @@ module Faceplate
         root_first = [] of ::Object
         ([@type] + @type.ancestors).select { |a| a < ::Faceplate::Command }.each do |a|
           root_first.unshift(a)
-          a.constant("FACEPLATE_HOOKS_AFTER").each { |h| FACEPLATE_MERGED_HOOKS_AFTER << h }
+          a.constant("FACEPLATE_HOOKS_AFTER").each { |hook| FACEPLATE_MERGED_HOOKS_AFTER << hook }
         end
         boundary = nil
         root_first.each do |a|
@@ -137,8 +137,8 @@ module Faceplate
           end
           a.constant("FACEPLATE_VALIDATORS").each { |v| FACEPLATE_MERGED_VALIDATORS << v }
           a.constant("FACEPLATE_ACTIONS").each { |entry| FACEPLATE_MERGED_ACTION_NAMES << entry[:name] unless entry[:early] }
-          a.constant("FACEPLATE_HOOKS_BEFORE").each { |h| FACEPLATE_MERGED_HOOKS_BEFORE << h }
-          a.constant("FACEPLATE_HOOKS_ON_ERROR").each { |h| FACEPLATE_MERGED_HOOKS_ON_ERROR << h }
+          a.constant("FACEPLATE_HOOKS_BEFORE").each { |hook| FACEPLATE_MERGED_HOOKS_BEFORE << hook }
+          a.constant("FACEPLATE_HOOKS_ON_ERROR").each { |hook| FACEPLATE_MERGED_HOOKS_ON_ERROR << hook }
         end
       %}
     end
@@ -150,13 +150,13 @@ module Faceplate
         initializers = [] of ::Object
         chain.each do |a|
           methods = a.methods
-          methods.each { |m| calls << m if m.name == "call" && !m.accepts_block? }
-          initializers = methods.select { |m| m.name == "initialize" } if initializers.empty?
+          methods.each { |method| calls << method if method.name == "call" && !method.accepts_block? }
+          initializers = methods.select { |method| method.name == "initialize" } if initializers.empty?
         end
         {call: calls, initialize: initializers}.each do |name, overloads|
-          callable = overloads.any? do |m|
-            splat = m.splat_index && m.args[m.splat_index]
-            !m.accepts_block? && m.args.all? { |arg| arg == splat || !arg.default_value.is_a?(Nop) }
+          callable = overloads.any? do |method|
+            splat = method.splat_index && method.args[method.splat_index]
+            !method.accepts_block? && method.args.all? { |arg| arg == splat || !arg.default_value.is_a?(Nop) }
           end
           has_own_call = callable if name == "call"
           if !@type.abstract? && !overloads.empty? && !callable
@@ -166,10 +166,10 @@ module Faceplate
 
         class_methods = @type.class.methods
         %w[format_help format_header].each do |name|
-          overrides = class_methods.select { |m| m.name == name }
-          callable = overrides.any? do |m|
-            idx = m.splat_index
-            idx ? idx >= 3 || m.args[idx].name != "" : m.args.size >= 3
+          overrides = class_methods.select { |method| method.name == name }
+          callable = overrides.any? do |method|
+            idx = method.splat_index
+            idx ? idx >= 3 || method.args[idx].name != "" : method.args.size >= 3
           end
           if !overrides.empty? && !callable
             raise "`#{@type}.#{name.id}` doesn't accept three arguments and is silently ignored on `--help`. Use `def self.#{name.id}(schema, path, version = nil)`."

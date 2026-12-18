@@ -105,7 +105,7 @@ module Faceplate
         arguments.each do |arg|
           render_item(io, roff_ident(arg.value_label), arg.description)
           if (choices = arg.choices) && !choices.empty?
-            io << "Choices: " << choices.join(", ") { |c| roff_ident(c) } << "\n"
+            io << "Choices: " << choices.join(", ") { |choice| roff_ident(choice) } << "\n"
           end
           if dd = arg.default_desc
             io << "Default: " << roff_flat(dd) << "\n"
@@ -127,12 +127,12 @@ module Faceplate
         io << heading("Groups", top_level) unless groups.empty?
         groups.each do |group|
           io << ".TP\n.B " << roff_ident(group.name) << " (" << group.require.to_s.underscore << ")\n"
-          io << group.members.join(", ") { |m| roff_ident(schema.display_label_for(m)) } << "\n"
+          io << group.members.join(", ") { |member| roff_ident(schema.display_label_for(member)) } << "\n"
         end
       end
 
       private def render_option(io : IO, opt : FieldInfo)
-        flag = opt.flag_text { |s| roff(s) }
+        flag = opt.flag_text { |text| roff(text) }
         render_item(io, escape_ident(flag), opt.description)
         opt.each_marker do |kind, value|
           case kind

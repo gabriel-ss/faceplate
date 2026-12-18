@@ -10,11 +10,8 @@ module Faceplate::Sources
       next if instance.source_of(field.name).argv?
       label = "env `#{variable}`"
       begin
-        if delimiter = field.env_split
-          next if raw.empty?
-          raw.split(delimiter) { |part| instance.__faceplate_set(field.name, part, Source::Env, label) }
-        else
-          instance.__faceplate_set(field.name, raw, Source::Env, label)
+        each_env_value(raw, field.env_split) do |value|
+          instance.__faceplate_set(field.name, value, Source::Env, label)
         end
       rescue err : InternalError | Sentinel
         raise err unless recovering
@@ -25,5 +22,14 @@ module Faceplate::Sources
       end
     end
     raise first_error if first_error && !recovering
+  end
+
+  private def self.each_env_value(raw : String, delimiter : String?, &) : Nil
+    if delimiter
+      return if raw.empty?
+      raw.split(delimiter) { |part| yield part }
+    else
+      yield raw
+    end
   end
 end

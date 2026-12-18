@@ -37,7 +37,7 @@ module Faceplate::Parser
     end
 
     private def apply_option(binding : Token::Binding, value : String?, index : Int32) : Nil
-      field = binding.field.not_nil!
+      field = binding.field || raise InternalError.new("binding for #{binding.flag} has no field or action")
       if binding.takes_value? && !value
         following = @dispatch.tokens[index + 1]?
         raise ParseError.new("option `#{binding.flag}` requires a value") unless following && following.kind.value?

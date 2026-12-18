@@ -19,9 +19,7 @@ module Faceplate::Parser
 
     def check(schema : Schema, positionals : Int32, first : String?) : Nil
       return unless @shell || @man || @docs
-      if positionals > 0 && (@man || @docs || @shell.presence)
-        raise ParseError.new("unexpected positional argument#{positionals > 1 ? "s" : ""} for generator builtin: #{first.inspect}")
-      end
+      check_positionals(positionals, first)
       schema.each_field do |field|
         case field.builtin_kind
         when FieldInfo::BuiltinKind::Completion
@@ -32,6 +30,12 @@ module Faceplate::Parser
           raise EmitArtifact.builtin(:markdown) if @docs
         end
       end
+    end
+
+    private def check_positionals(count : Int32, first : String?) : Nil
+      return unless count > 0 && (@man || @docs || @shell.presence)
+      noun = count > 1 ? "arguments" : "argument"
+      raise ParseError.new("unexpected positional #{noun} for generator builtin: #{first.inspect}")
     end
   end
 end

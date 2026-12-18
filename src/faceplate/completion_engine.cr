@@ -22,35 +22,44 @@ module Faceplate
       klass = lexed.leaf
       request = Request.new(lexed, prior, env)
 
-      if (binding = lexed.pending_value) && (field = binding.field)
+      if field = lexed.pending_value.try(&.field)
         return emit_value_candidates(request, field, current, "", stdout)
       end
 
-      consumed = lexed.positionals_seen
       unless lexed.end_of_opts
         if current == "-" || Parser::Lexer.option_like?(current, klass)
           return complete_option(request, current, stdout)
         end
-        emit_subcommand_names(klass, stdout) if consumed == 0
+        emit_subcommand_names(klass, stdout) if lexed.positionals_seen == 0
       end
 
-      if klass == Builtin::HelpCommand && lexed.path.size >= 2
-        verb = lexed.tokens.reverse_each.find!(&.kind.verb?)
-        node = lexed.path[-2]
-        prior[(verb.argv_index + 1)..].each do |segment|
-          next if segment.starts_with?('-')
-          node = node.resolve_subcommand(segment) || return 0
-        end
-        emit_subcommand_names(node, stdout)
-      else
-        klass.schema.arguments.each_with_index do |argument, index|
-          next unless index == consumed || argument.multi?
-          return emit_value_candidates(request, argument, current, "", stdout)
-        end
-      end
-      0
+      complete_positional(request, current, stdout)
     rescue ex
       raise ex unless env["FACEPLATE_COMPLETE_DEBUG"]?.to_s.empty?
+      0
+    end
+
+    private def complete_positional(request : Request, current : String, stdout : IO) : Int32
+      lexed = request.lexed
+      if lexed.leaf == Builtin::HelpCommand && lexed.path.size >= 2
+        return complete_help_target(request, stdout)
+      end
+      lexed.leaf.schema.arguments.each_with_index do |argument, index|
+        next unless index == lexed.positionals_seen || argument.multi?
+        return emit_value_candidates(request, argument, current, "", stdout)
+      end
+      0
+    end
+
+    private def complete_help_target(request : Request, stdout : IO) : Int32
+      lexed = request.lexed
+      verb = lexed.tokens.reverse_each.find!(&.kind.verb?)
+      node = lexed.path[-2]
+      request.argv[(verb.argv_index + 1)..].each do |segment|
+        next if segment.starts_with?('-')
+        node = node.resolve_subcommand(segment) || return 0
+      end
+      emit_subcommand_names(node, stdout)
       0
     end
 
@@ -59,22 +68,32 @@ module Faceplate
       if current.starts_with?("--")
         name, separator, partial = current[2..].partition('=')
         unless separator.empty?
-          field = klass.schema.find_by_long(name)
-          return 0 unless field && !field.accumulate?
+          return 0 unless field = klass.schema.find_by_long(name)
+          return 0 if field.accumulate?
           return emit_value_candidates(request, field, partial, "--#{name}=", stdout)
         end
       elsif current != "-"
         token = Parser::Lexer.classify_short(current, 0, klass)
-        field = token.binding.try(&.field)
-        if field && !field.parameterless? && token.short_chain.none?(&.action.try(&.early?))
-          if token.inline_value || has_value_candidates?(field)
-            partial = token.inline_value || ""
-            return emit_value_candidates(request, field, partial, current[0, current.size - partial.size], stdout)
-          end
+        if field = short_value_field(token)
+          partial = token.inline_value || ""
+          prefix = current[0, current.size - partial.size]
+          return emit_value_candidates(request, field, partial, prefix, stdout)
         end
         return 0 if current.includes?('=')
       end
 
+      emit_option_names(klass, stdout)
+      0
+    end
+
+    private def short_value_field(token : Parser::Token) : FieldInfo?
+      return unless field = token.binding.try(&.field)
+      return if field.parameterless?
+      return if token.short_chain.any?(&.action.try(&.early?))
+      field if token.inline_value || has_value_candidates?(field)
+    end
+
+    private def emit_option_names(klass : Command.class, stdout : IO) : Nil
       klass.schema.visible_actions.each do |action|
         action.short.try { |short| emit_candidate(stdout, "-#{short}", action.description) }
         action.flag.try { |flag| emit_candidate(stdout, "--#{flag}", action.description) }
@@ -85,7 +104,6 @@ module Faceplate
         option.aliases.each { |name| emit_candidate(stdout, "--#{name}", option.description) }
         option.negation.try { |neg| emit_candidate(stdout, "--#{neg}", "disable --#{option.long}") }
       end
-      0
     end
 
     private def has_value_candidates?(field : FieldInfo) : Bool
@@ -102,10 +120,16 @@ module Faceplate
           next if candidate.empty? || candidate.matches?(Text::CONTROL_RUN_RE)
           stdout.puts "#{prefix}#{candidate}"
         end
-      elsif field.path? && !field.hash? && !field.dynamic_completion? && (prefix.empty? || prefix.ends_with?('='))
+      elsif file_completion?(field, prefix)
         return FILE_COMPLETION_STATUS
       end
       0
+    end
+
+    private def file_completion?(field : FieldInfo, prefix : String) : Bool
+      return false unless field.path?
+      return false if field.hash? || field.dynamic_completion?
+      prefix.empty? || prefix.ends_with?('=')
     end
 
     private def emit_candidate(stdout : IO, name : String, description : String?) : Nil

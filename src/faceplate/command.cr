@@ -127,7 +127,7 @@ module Faceplate
               a.constant("FACEPLATE_EXAMPLES").each { |entry| sch_examples << entry }
             end
 
-            field_anns = @type.instance_vars.map { |iv| iv.annotation(::Faceplate::Field) }.select { |ann| ann }
+            field_anns = @type.instance_vars.map(&.annotation(::Faceplate::Field)).select { |ann| ann }
             all_names = field_anns.map { |ann| ann[:name] }
             previous = nil
             field_anns.each do |ann|
@@ -232,7 +232,8 @@ module Faceplate
     def check_flag_constraints : Nil
       self.class.schema.each_field do |field|
         field.each_requirement do |required|
-          next unless __faceplate_field_set?(field.name) && !__faceplate_field_set?(required)
+          next unless __faceplate_field_set?(field.name)
+          next if __faceplate_field_set?(required)
           raise ::Faceplate::ParseError.new("option #{label_for(field.name)} requires #{label_for(required)}")
         end
       end
@@ -293,7 +294,7 @@ module Faceplate
       raise ::Faceplate::InternalError.new("internal: __faceplate_set called with unknown field #{name.inspect}")
     rescue ex : ::Faceplate::ParseError
       raise ::Faceplate::ParseError.new(
-        "#{label || label_for(name)}: #{ex.message.try { |m| ::Faceplate::Text.flatten_controls(m) }}",
+        "#{label || label_for(name)}: #{ex.message.try { |message| ::Faceplate::Text.flatten_controls(message) }}",
         suggestion: ex.suggestion,
       )
     rescue ex : ArgumentError | TypeCastError | OverflowError | ::Time::Format::Error | ::URI::Error

@@ -49,7 +49,7 @@ module Faceplate
           code_block(io, ex.command, "sh")
           ex.description.try { |desc| io << md_text(desc) << "\n\n" }
         end
-        schema.epilog.try { |ep| io << md_text(ep) << "\n\n" }
+        schema.epilog.try { |epilog| io << md_text(epilog) << "\n\n" }
       end
 
       private def code_block(io : IO, text : String, language : String = "")
@@ -65,7 +65,7 @@ module Faceplate
           io << "- " << md_inline(arg.value_label)
           render_list_description(io, arg.description)
           if (choices = arg.choices) && !choices.empty?
-            io << " (one of: " << choices.join(", ") { |c| md_inline(c) } << ")"
+            io << " (one of: " << choices.join(", ") { |choice| md_inline(choice) } << ")"
           end
           if dd = arg.default_desc
             io << " (default: " << md_inline(Text.flatten_controls(dd)) << ")"
@@ -165,7 +165,7 @@ module Faceplate
         io << heading << " Groups\n\n"
         groups.each do |group|
           io << "- " << md_inline(group.name) << " (`" << group.require.to_s.underscore << "`): "
-          io << group.members.join(", ") { |m| md_inline(schema.display_label_for(m)) } << "\n"
+          io << group.members.join(", ") { |member| md_inline(schema.display_label_for(member)) } << "\n"
         end
         io << "\n"
       end
@@ -174,7 +174,7 @@ module Faceplate
 
       # Segments are SAFE_NAME-validated, so the escaped result needs no further sanitizing.
       private def anchor(path : Array(String)) : String
-        path.join('-') { |seg| seg.gsub(ANCHOR_ESCAPES) }
+        path.join('-', &.gsub(ANCHOR_ESCAPES))
       end
     end
   end

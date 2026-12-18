@@ -64,7 +64,8 @@ module Faceplate::Parser
       end
 
       def takes_value? : Bool
-        !!field.try { |f| !f.parameterless? }
+        return false unless option = field
+        !option.parameterless?
       end
 
       def check_inline_value(value : String?) : Nil
@@ -72,7 +73,7 @@ module Faceplate::Parser
         if action
           raise ParseError.new("action flag `#{flag}` takes no value; drop the `=value`")
         end
-        option = field.not_nil!
+        option = field || raise InternalError.new("binding for #{flag} has no field or action")
         if option.accumulate?
           hint = option.count_hint(name.as?(String) || option.long, name.as?(Char))
           raise ParseError.new("`#{flag}` is a count flag and takes no value. Use bare `#{flag}` (repeat for higher counts: `#{hint}`).")

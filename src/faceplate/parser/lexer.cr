@@ -41,10 +41,7 @@ module Faceplate::Parser
         elsif option_like?(raw, current)
           token = raw.starts_with?("--") ? classify_long(raw, i, current) : classify_short(raw, i, current)
           tokens << token
-          if token.inline_value.nil? && (binding = token.binding) && binding.takes_value?
-            following = argv[i + 1]?
-            pending_value = binding unless !stuck && following && current.schema.find_subcommand(following)
-          end
+          pending_value = pending_binding(token, argv[i + 1]?, stuck)
         elsif !stuck && (info = current.schema.find_subcommand(raw))
           current = info.klass
           path << current
@@ -63,6 +60,14 @@ module Faceplate::Parser
       Result.new(tokens, path, path_names, pending_value, stuck, positionals_seen, end_of_opts)
     end
 
+    private def pending_binding(token : Token, following : String?, stuck : Token?) : Token::Binding?
+      return if token.inline_value
+      return unless binding = token.binding
+      return unless binding.takes_value?
+      return if !stuck && following && binding.owner.schema.find_subcommand(following)
+      binding
+    end
+
     private def classify_long(raw : String, index : Int32, klass : Command.class) : Token
       name, separator, value = raw[2..].partition('=')
       Token.new(:long, index, raw, name: name, binding: Token::Binding.resolve(klass, name),
@@ -73,14 +78,14 @@ module Faceplate::Parser
       body = raw[1..]
       chain = Array(Token::Binding).new(1)
       inline_value = unknown_short = nil
-      body.each_char_with_index do |ch, i|
-        unless binding = Token::Binding.resolve(klass, ch)
-          if ch == '=' && !chain.empty?
+      body.each_char_with_index do |char, i|
+        unless binding = Token::Binding.resolve(klass, char)
+          if char == '=' && !chain.empty?
             inline_value = body[(i + 1)..]
-          elsif chain.last?.try(&.field.try(&.accumulate?)) && !ch.ascii_letter? && !(ch == '-' && i == body.size - 1)
+          elsif chain.last?.try(&.field.try(&.accumulate?)) && !char.ascii_letter? && !(char == '-' && i == body.size - 1)
             inline_value = body[i..]
           else
-            unknown_short = ch
+            unknown_short = char
           end
           break
         end

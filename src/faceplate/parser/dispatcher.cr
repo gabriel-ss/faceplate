@@ -14,7 +14,10 @@ module Faceplate::Parser
 
     def each_option(token : Token, &) : Nil
       if token.kind.long?
-        binding = token.binding || unknown_option(token.name.not_nil!)
+        unless binding = token.binding
+          name = token.name || raise InternalError.new("long option token has no name")
+          unknown_option(name)
+        end
         yield scoped(binding), token.inline_value
       elsif token.kind.short?
         token.short_chain.each_with_index do |binding, index|

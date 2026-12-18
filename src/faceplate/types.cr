@@ -30,8 +30,8 @@ module Faceplate
       # multipliers): a Span holds seconds + nanoseconds internally, so
       # `200000d` is representable but would overflow an Int64 ns accumulator.
       {% for name, index in [:days, :hours, :minutes, :seconds, :milliseconds, :microseconds, :nanoseconds] %}
-        if digits = m[{{index + 1}}]?
-          total += digits.to_i64.{{name.id}}
+        if digits = m[{{ index + 1 }}]?
+          total += digits.to_i64.{{ name.id }}
         end
       {% end %}
       total
@@ -41,14 +41,14 @@ module Faceplate
     end
 
     {% for type, suffix in {Int8: "i8", Int16: "i16", Int32: "i32", Int64: "i64", UInt8: "u8", UInt16: "u16", UInt32: "u32", UInt64: "u64"} %}
-      def parse(raw : String, t : {{type.id}}.class) : {{type.id}}
-        raw.to_{{suffix.id}}(whitespace: false)
+      def parse(raw : String, t : {{ type.id }}.class) : {{ type.id }}
+        raw.to_{{ suffix.id }}(whitespace: false)
       end
     {% end %}
 
     {% for type, suffix in {Float32: "f32", Float64: "f64"} %}
-      def parse(raw : String, t : {{type.id}}.class) : {{type.id}}
-        value = raw.to_{{suffix.id}}(whitespace: false)
+      def parse(raw : String, t : {{ type.id }}.class) : {{ type.id }}
+        value = raw.to_{{ suffix.id }}(whitespace: false)
         raise ArgumentError.new("not a finite number") unless value.finite?
         value
       end

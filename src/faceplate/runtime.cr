@@ -63,17 +63,17 @@ module Faceplate
         instance = dispatch.leaf.new
         instance.__faceplate_inject_io(stdin, stdout, stderr)
         execute(instance, dispatch, env)
-      rescue signal : ShowHelp | ShowVersion | EmitArtifact
+      rescue err : ShowHelp | ShowVersion | EmitArtifact
         if resolved = dispatcher.result?
-          render(resolved, signal, stdout, stderr, env)
+          render(resolved, err, stdout, stderr, env)
         else
-          render_uncaught_exception(signal, stderr, env)
+          render_uncaught_exception(err, stderr, env)
         end
       rescue err : ParseError
         print_error(stderr, env, err.message.to_s)
         2
-      rescue signal : Exit
-        report_exit(signal, stderr)
+      rescue err : Exit
+        report_exit(err, stderr)
       rescue err
         render_uncaught_exception(err, stderr, env)
       ensure
@@ -92,7 +92,10 @@ module Faceplate
       schema = dispatch.leaf.schema
       unless matcher.pending_actions.empty?
         context = ActionContext.new(schema, dispatch.path_names, argv, env, stdin, stdout, stderr, resolve_version(dispatch.path))
-        matcher.pending_actions.each { |action| action.early_handler.not_nil!.call(context) }
+        matcher.pending_actions.each do |action|
+          handler = action.early_handler || raise InternalError.new("missing early handler for #{action.name}")
+          handler.call(context)
+        end
       end
       return if partial
       matcher.artifacts.check(schema, matcher.positionals_seen, matcher.first_positional)
@@ -117,9 +120,9 @@ module Faceplate
         code = Faceplate.clamp_exit_code(instance.call || 0)
         preserve = code != 0
         code
-      rescue signal : Sentinel
-        preserve = !(signal.is_a?(Exit) && signal.code == 0)
-        raise signal
+      rescue err : Sentinel
+        preserve = !(err.is_a?(Exit) && err.code == 0)
+        raise err
       rescue err
         instance.__faceplate_run_on_error_hooks(err)
         raise err
@@ -155,8 +158,7 @@ module Faceplate
       path.reverse_each.find_value(&.schema.version)
     end
 
-    private def render(dispatch : Parser::DispatchResult, signal : Sentinel,
-                       stdout : IO, stderr : IO, env : Hash(String, String)) : Int32
+    private def render_path(dispatch : Parser::DispatchResult, signal : Sentinel)
       path = dispatch.path.dup
       names = dispatch.path_names.dup
       if path.size > 1 && {Builtin::HelpCommand, Builtin::VersionCommand, Builtin::DocsCommand, Builtin::ManCommand, Builtin::CompletionCommand}.includes?(path.last)
@@ -172,24 +174,30 @@ module Faceplate
         end
       end
 
+      {path, names}
+    end
+
+    private def render_text(dispatch : Parser::DispatchResult, signal : Sentinel) : String
+      path, names = render_path(dispatch, signal)
       version = resolve_version(path)
+      case signal
+      when ShowHelp     then path.last.format_help(path.last.schema, names, version)
+      when ShowVersion  then version || "unknown"
+      when EmitArtifact then signal.render(path.last, names, version)
+      else                   raise signal
+      end
+    end
+
+    private def render(dispatch : Parser::DispatchResult, signal : Sentinel,
+                       stdout : IO, stderr : IO, env : Hash(String, String)) : Int32
       implicit = signal.is_a?(ShowHelp) && signal.implicit?
       target = implicit ? stderr : stdout
-      case signal
-      when ShowHelp
-        Style.configure_for(target, env)
-        target.puts path.last.format_help(path.last.schema, names, version)
-      when ShowVersion
-        target.puts(version || "unknown")
-      when EmitArtifact
-        target.puts signal.render(path.last, names, version)
-      else
-        raise signal
-      end
+      Style.configure_for(target, env) if signal.is_a?(ShowHelp)
+      target.puts render_text(dispatch, signal)
       target.flush
       implicit ? 2 : 0
-    rescue signal : Exit
-      report_exit(signal, stderr)
+    rescue err : Exit
+      report_exit(err, stderr)
     rescue err : ParseError | CommandNameError
       print_error(stderr, env, err.message.to_s)
       2

@@ -56,7 +56,7 @@ module Faceplate
     end
 
     def self.format_epilog(schema : Schema, path : Array(String)) : String?
-      schema.epilog.try { |ep| "#{indent_continuation(ep, 2)}\n" }
+      schema.epilog.try { |epilog| "#{indent_continuation(epilog, 2)}\n" }
     end
 
     def self.format_header(
@@ -85,7 +85,7 @@ module Faceplate
 
     def self.format_arguments(schema : Schema, path : Array(String)) : String?
       visible = schema.visible_arguments
-      return nil if visible.empty?
+      return if visible.empty?
       String.build do |io|
         io << "Arguments:".colorize.bold << "\n"
         visible.each do |arg|
@@ -160,19 +160,19 @@ module Faceplate
 
     def self.format_groups(schema : Schema, path : Array(String)) : String?
       groups = schema.visible_groups
-      return nil if groups.empty?
+      return if groups.empty?
       String.build do |io|
         io << "Groups:".colorize.bold << "\n"
         groups.each do |group|
           io << "  " << group.name.colorize(:yellow)
           io << " (#{group.require.to_s.underscore})"
-          io << ": " << group.members.join(", ") { |m| schema.display_label_for(m) } << "\n"
+          io << ": " << group.members.join(", ") { |member| schema.display_label_for(member) } << "\n"
         end
       end
     end
 
     def self.format_commands(schema : Schema, path : Array(String)) : String?
-      return nil unless schema.has_subcommands?
+      return unless schema.has_subcommands?
       String.build do |io|
         io << "Commands:".colorize.bold << "\n"
         schema.grouped_subcommands.each_with_index do |sec, i|
