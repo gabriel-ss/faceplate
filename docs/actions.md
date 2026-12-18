@@ -72,6 +72,12 @@ Every command gets `--help`/`-h` and `--version`/`-V` as early actions by
 default. They write to stdout and exit 0. Version prints `unknown` if no version
 is set. To change the switches without changing the output:
 
+- `builtin_version short: "v", description: "Show current version"` changes
+  the shortcut and help text without moving the action or replacing its behavior.
+  All five `builtin_*` macros accept a `description:` string expression. When
+  both a flag and a verb are enabled, the same text labels both in the parent.
+  Commands can [share the same shortcut](../README.md#sharing-options-and-built-ins)
+  through inheritance or a module.
 - `builtin_help flag: "--usage", short: "?"` renames both forms.
   `builtin_version short: false` drops only `-V`. `flag: false` removes both
   forms. A built-in cannot have only a short form.
@@ -80,8 +86,8 @@ is set. To change the switches without changing the output:
   `builtin_version subcommand: "version"` adds a version verb. These are
   separate subcommands, so don't add them to a class with positional arguments.
 - `disable_builtins` disables all built-ins, including opt-in
-  [generators](generators.md). Configure shared defaults on an abstract base
-  before a concrete class emits the flags.
+  [generators](generators.md). Configure flag spellings before a concrete
+  ancestor emits them.
 
 To replace a default, match **both** its action name and long flag as above.
 Supply the short form yourself to keep it. If you reuse the name with a

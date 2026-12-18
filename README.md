@@ -212,8 +212,61 @@ api -> v1.8
 ```
 
 **Options belong to the command that declares them.** Put `--prod` after
-`publish`, not on `ship`. To share options, inherit a common base or include
-a module in the commands that need it. See [commands and shared flags](docs/commands.md).
+`publish`, not on `ship`.
+
+## Sharing options and built-ins
+
+You can share declarations through an **abstract base class**, a **module**,
+or both. Either approach works for a few commands or the entire CLI.
+
+A root's version string is available to its children, but registering a child
+doesn't copy flag spellings. In this example, `ship -v` and `ship publish -v`
+both print `1.0.0` because both classes inherit `ShipCommand`. Only `Publish`
+includes `TargetOptions`, so only `publish` accepts `--target`.
+
+```crystal
+require "faceplate"
+
+abstract class ShipCommand < Faceplate::Command
+  version "1.0.0"
+  builtin_version short: "v", description: "Show current version"
+end
+
+module TargetOptions
+  macro included
+    option target : String = "staging", short: "t"
+  end
+end
+
+class Publish < ShipCommand
+  include TargetOptions
+  argument service : String
+
+  def call : Int32?
+    stdout.puts "#{service} -> #{target}"
+    0
+  end
+end
+
+class Status < ShipCommand
+  def call : Int32?
+    stdout.puts "Ready"
+    0
+  end
+end
+
+class Ship < ShipCommand
+  subcommand Publish
+  subcommand Status
+end
+
+Ship.run
+```
+
+Include `TargetOptions` on another command to give it the same `-t` and
+`--target` options. To accept an option before or after a verb, share it
+with the routers along that path as well as the leaf. See [commands and
+shared flags](docs/commands.md).
 
 ## Parsing without execution
 

@@ -103,8 +103,8 @@ value. To use the word `publish` as the profile, write
 
 ## Share a flag and hook with a mixin
 
-Use a module's `macro included` to declare fields and hooks together on
-otherwise unrelated classes. Here `ship -v publish payments` and
+A module's `macro included` adds fields and hooks to each command that
+includes it. Here `ship -v publish payments` and
 `ship publish -v payments` both run the `before` hook once, on `Publish`.
 
 ```crystal
@@ -150,17 +150,17 @@ then named sections in order of first appearance. Sections stay with fields
 when mixed in or inherited. They do not share fields by themselves. Keep
 positionals outside sections and don't nest sections.
 
-## Use inheritance for a whole subtree
+## Combine inheritance with a macro
 
-Put common declarations in an abstract base when every subclass needs them.
-Fields, getters, groups, hooks, and subcommand registrations pass through
+Commands that inherit from the same base share its declarations, regardless
+of where they appear in the command tree. Fields, getters, groups, hooks,
+and subcommand registrations pass through
 multiple levels of inheritance. Don't redeclare an inherited field. Along the
 class hierarchy, `before` and `on_error` run base first; `after` runs subclass
 first. Registering a subcommand alone does not create that relationship.
 
-For a smaller set of commands, call a plain Crystal macro in just the classes
-that need it. Here every command inherits `-v`, but only `Publish` opts in to
-`target_option`.
+You can also call a plain Crystal macro inside a command class. Here every
+command inherits `-v`, but only `Publish` calls `target_option`.
 
 ```crystal
 require "faceplate"
