@@ -349,6 +349,7 @@ module Faceplate
       {% end %}
       @{{ field_name }}__source : ::Faceplate::Source = ::Faceplate::Source::Default
 
+      @[::Faceplate::FieldGetter]
       def {{ field_name }} : {{ field_type }}
         value = @{{ field_name }}
         {% if is_required %}
@@ -363,6 +364,7 @@ module Faceplate
       end
 
       {% if is_switch %}
+        @[::Faceplate::FieldGetter]
         def {{ field_name }}? : ::Bool
           @{{ field_name }}
         end

@@ -56,6 +56,7 @@ module Faceplate
       macro finished
         __faceplate_check_zeroarg_shadowing
         __faceplate_emit_builtins
+        __faceplate_check_collisions
         __faceplate_source_queries
         __faceplate_precompute_merged
         __faceplate_finalize_subcommands

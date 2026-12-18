@@ -59,11 +59,11 @@ module RequiredFieldsSpec
     end
   end
 
-  class GetterOverride < Faceplate::Command
+  class GetterOverload < Faceplate::Command
     option foo : String
 
-    def foo : String
-      "fake-from-override"
+    def foo(prefix : String) : String
+      "#{prefix}#{foo}"
     end
 
     def call : Int32?
@@ -239,8 +239,9 @@ describe "required-field enforcement" do
   end
 
   describe "source state" do
-    it "does not let an overridden getter satisfy a missing required field" do
-      result = run(RequiredFieldsSpec::GetterOverride, [] of String)
+    it "does not let a getter overload satisfy a missing required field" do
+      RequiredFieldsSpec::GetterOverload.parse(%w[--foo ok]).foo("got: ").should eq "got: ok"
+      result = run(RequiredFieldsSpec::GetterOverload, [] of String)
       result.exit_code.should_not eq 0
       result.stderr.should contain "missing required"
       result.stderr.should contain "--foo"

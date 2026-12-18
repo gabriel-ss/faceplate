@@ -1,4 +1,5 @@
 require "../command"
+require "./collisions"
 
 module Faceplate
   abstract class Command

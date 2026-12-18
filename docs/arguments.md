@@ -83,8 +83,10 @@ For `option` and `flag`, give names without leading dashes:
 - `short: "dD"` binds both `-d` and `-D`. By default `-h` and `-V` belong
   to the help and version [actions](actions.md).
 - `long:` replaces the default spelling, which changes underscores to
-  hyphens. Pick a valid Crystal field name even if the desired flag is a
-  keyword: `option output : Path?, long: "out"` exposes `--out`.
+  hyphens. Generated getters (including predicates like `verbose?`) can't
+  shadow methods callable without arguments, even in ancestors or mixins.
+  If you already have `output`, use `option output_path : Path?, long: "output"`
+  to keep `--output`.
 - `aliases: %w[destination]` adds `--destination` without removing the
   primary long name.
 
