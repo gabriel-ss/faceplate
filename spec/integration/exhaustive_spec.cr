@@ -394,9 +394,9 @@ describe "exhaustive integration" do
 
     it "renders ungrouped Echo before the first group heading" do
       result = run(["--help"])
-      cmds_idx = result.stdout.index("Commands:").not_nil!
-      echo_idx = result.stdout.index("echo", cmds_idx).not_nil!
-      workflow_idx = result.stdout.index("Workflow:").not_nil!
+      cmds_idx = result.stdout.index!("Commands:")
+      echo_idx = result.stdout.index!("echo", cmds_idx)
+      workflow_idx = result.stdout.index!("Workflow:")
       echo_idx.should be < workflow_idx
     end
   end

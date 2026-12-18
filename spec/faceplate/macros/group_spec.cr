@@ -217,7 +217,7 @@ describe "constraint groups" do
       result = Faceplate::TestRunner.run(GroupSpec::AtMostOneDisplayLabels, ["--help"])
       result.exit_code.should eq 0
       result.stdout.should contain "--api-key"
-      group_line = result.stdout.lines.find { |l| l.includes?("auth") && l.includes?(":") }
+      group_line = result.stdout.lines.find { |line| line.includes?("auth") && line.includes?(":") }
       group_line.should_not be_nil
       group_line.not_nil!.should contain "--api-key"
       group_line.not_nil!.should contain "--token"

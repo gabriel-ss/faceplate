@@ -237,8 +237,8 @@ describe Faceplate::Schema do
     it "advertises a repeatable value option with a `...` suffix" do
       modes = SchemaBehaviorSpec::RepeatEnumOpt.schema.find_by_long("modes").not_nil!
       modes.multi?.should be_true
-      modes.value_suffix { |s| s }.should end_with "..."
-      SchemaProbe.schema.find_by_long("label").not_nil!.value_suffix { |s| s }.should_not contain "..."
+      modes.value_suffix { |value| value }.should end_with "..."
+      SchemaProbe.schema.find_by_long("label").not_nil!.value_suffix { |value| value }.should_not contain "..."
     end
 
     it "renders a KEY= value placeholder for Hash options, not a bare value" do

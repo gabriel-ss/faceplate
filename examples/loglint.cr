@@ -50,7 +50,8 @@ module Loglint
       description: "Verbosity (-v, -vv, -vvv)"
 
     def call : Int32?
-      sink = output ? File.new(output.not_nil!.to_s, "w") : stdout
+      output_path = output
+      sink = output_path ? File.new(output_path.to_s, "w") : stdout
       begin
         if verbosity > 0
           stderr.puts "linting #{file}: min_level=#{min_level} format=#{format}"
@@ -61,7 +62,7 @@ module Loglint
         end
         0
       ensure
-        sink.close if output
+        sink.close if output_path
       end
     end
   end

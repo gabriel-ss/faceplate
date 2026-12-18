@@ -158,7 +158,7 @@ describe "customizable help templates" do
   describe "long-label wrapping" do
     it "wraps a long argument label so the description isn't shoved off-screen" do
       lines = run(HelpTemplateSpec::LongArgLabel, ["--help"]).stdout.lines
-      args_idx = lines.index! { |l| l.includes?("Arguments:") }
+      args_idx = lines.index!(&.includes?("Arguments:"))
       idx = (args_idx...lines.size).find! { |i| lines[i].includes?("A-VERY-LONG-VALUE-NAME-INDEED") }
       lines[idx].should_not contain "the description"
       lines[idx + 1].should contain "the description"
@@ -167,7 +167,7 @@ describe "customizable help templates" do
 
     it "wraps a long subcommand label the same way" do
       lines = run(HelpTemplateSpec::LongSubRouter, ["--help"]).stdout.lines
-      idx = lines.index! { |l| l.includes?("a-really-long-subcommand-name") }
+      idx = lines.index!(&.includes?("a-really-long-subcommand-name"))
       lines[idx].should_not contain "leaf desc here"
       lines[idx + 1].should contain "leaf desc here"
       lines[idx + 1].should start_with " "

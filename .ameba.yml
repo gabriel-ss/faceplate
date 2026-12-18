@@ -1,0 +1,8 @@
+Lint/NotNil:
+  Excluded:
+    - spec/**/*_spec.cr
+
+Lint/SpecFilename:
+  Excluded:
+    - spec/faceplate/generators/generator_fixtures.cr
+    - spec/integration/exhaustive.cr

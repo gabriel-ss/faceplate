@@ -73,12 +73,12 @@ end
 describe "command grouping" do
   describe "schema" do
     it "exposes group on SubcommandInfo when set" do
-      sub = CommandGroupSpec::Mixed.schema.subcommands.find! { |s| s.canonical == "run" }
+      sub = CommandGroupSpec::Mixed.schema.subcommands.find! { |command| command.canonical == "run" }
       sub.group.should eq "Workflow"
     end
 
     it "leaves group nil for unmarked subcommands" do
-      sub = CommandGroupSpec::Mixed.schema.subcommands.find! { |s| s.canonical == "echo" }
+      sub = CommandGroupSpec::Mixed.schema.subcommands.find! { |command| command.canonical == "echo" }
       sub.group.should be_nil
     end
   end
@@ -94,26 +94,26 @@ describe "command grouping" do
 
     it "renders ungrouped subcommands BEFORE the first group heading" do
       result = run(CommandGroupSpec::Mixed, ["--help"])
-      cmds_idx = result.stdout.index("Commands:").not_nil!
-      echo_idx = result.stdout.index("echo", cmds_idx).not_nil!
-      workflow_idx = result.stdout.index("Workflow:", cmds_idx).not_nil!
+      cmds_idx = result.stdout.index!("Commands:")
+      echo_idx = result.stdout.index!("echo", cmds_idx)
+      workflow_idx = result.stdout.index!("Workflow:", cmds_idx)
       echo_idx.should be < workflow_idx
     end
 
     it "preserves declaration order of groups (Workflow before Infrastructure)" do
       result = run(CommandGroupSpec::Mixed, ["--help"])
-      workflow_idx = result.stdout.index("Workflow:").not_nil!
-      infra_idx = result.stdout.index("Infrastructure:").not_nil!
+      workflow_idx = result.stdout.index!("Workflow:")
+      infra_idx = result.stdout.index!("Infrastructure:")
       workflow_idx.should be < infra_idx
     end
 
     it "lists each subcommand under its declared group" do
       result = run(CommandGroupSpec::Mixed, ["--help"])
-      workflow_idx = result.stdout.index("Workflow:").not_nil!
-      run_idx = result.stdout.index("run", workflow_idx).not_nil!
-      validate_idx = result.stdout.index("validate", workflow_idx).not_nil!
-      infra_idx = result.stdout.index("Infrastructure:").not_nil!
-      db_idx = result.stdout.index("db", infra_idx).not_nil!
+      workflow_idx = result.stdout.index!("Workflow:")
+      run_idx = result.stdout.index!("run", workflow_idx)
+      validate_idx = result.stdout.index!("validate", workflow_idx)
+      infra_idx = result.stdout.index!("Infrastructure:")
+      db_idx = result.stdout.index!("db", infra_idx)
       run_idx.should be < infra_idx
       validate_idx.should be < infra_idx
       db_idx.should be > infra_idx
@@ -125,9 +125,9 @@ describe "command grouping" do
       out = Faceplate::Generators::Docs.render(CommandGroupSpec::Mixed)
       out.should contain "Workflow"
       out.should contain "Infrastructure"
-      echo_idx = out.index("echo").not_nil!
-      workflow_idx = out.index("Workflow").not_nil!
-      infra_idx = out.index("Infrastructure").not_nil!
+      echo_idx = out.index!("echo")
+      workflow_idx = out.index!("Workflow")
+      infra_idx = out.index!("Infrastructure")
       echo_idx.should be < workflow_idx
       workflow_idx.should be < infra_idx
     end
@@ -138,9 +138,9 @@ describe "command grouping" do
       out = Faceplate::Generators::Man.render(CommandGroupSpec::Mixed)
       out.should contain "Workflow"
       out.should contain "Infrastructure"
-      echo_idx = out.index("echo").not_nil!
-      workflow_idx = out.index("Workflow").not_nil!
-      infra_idx = out.index("Infrastructure").not_nil!
+      echo_idx = out.index!("echo")
+      workflow_idx = out.index!("Workflow")
+      infra_idx = out.index!("Infrastructure")
       echo_idx.should be < workflow_idx
       workflow_idx.should be < infra_idx
     end
@@ -162,15 +162,15 @@ describe "command grouping" do
     it "renders the first group heading directly under Commands: with no dangling blank line" do
       result = run(CommandGroupSpec::AllGrouped, ["--help"])
       result.success?.should be_true
-      cmds_idx = result.stdout.index("Commands:").not_nil!
-      wf_idx = result.stdout.index("Workflow:", cmds_idx).not_nil!
+      cmds_idx = result.stdout.index!("Commands:")
+      wf_idx = result.stdout.index!("Workflow:", cmds_idx)
       result.stdout[cmds_idx...wf_idx].should_not contain "\n\n"
     end
 
     it "still separates one group from the next with a blank line" do
       result = run(CommandGroupSpec::AllGrouped, ["--help"])
-      wf_idx = result.stdout.index("Workflow:").not_nil!
-      infra_idx = result.stdout.index("Infrastructure:", wf_idx).not_nil!
+      wf_idx = result.stdout.index!("Workflow:")
+      infra_idx = result.stdout.index!("Infrastructure:", wf_idx)
       result.stdout[wf_idx...infra_idx].should contain "\n\n"
     end
   end

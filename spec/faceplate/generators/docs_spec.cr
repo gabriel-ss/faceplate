@@ -46,8 +46,8 @@ describe Faceplate::Generators::Docs do
 
   it "emits the subcommand anchor before its heading" do
     out = Faceplate::Generators::Docs.render(GeneratorFixtures::MdParent)
-    anchor_at = out.index(%(<a name="md_dparent-child")).not_nil!
-    heading_at = out.index("## md-parent child").not_nil!
+    anchor_at = out.index!(%(<a name="md_dparent-child"))
+    heading_at = out.index!("## md-parent child")
     anchor_at.should be < heading_at
   end
 
@@ -80,7 +80,7 @@ describe Faceplate::Generators::Docs do
   it "renders subcommand artifact paths in usage" do
     result = Faceplate::TestRunner.run(GeneratorFixtures::ArtifactRoot, ["child", "--generate-docs"])
     result.exit_code.should eq 0
-    usage_line = result.stdout.lines.find { |l| l.includes?("[OPTIONS]") }
+    usage_line = result.stdout.lines.find(&.includes?("[OPTIONS]"))
     usage_line.should_not be_nil
     usage_line.not_nil!.should contain " child "
   end
@@ -121,19 +121,19 @@ describe Faceplate::Generators::Docs do
 
   it "escapes a backslash-pipe default (backslash first) so the table row survives" do
     out = Faceplate::Generators::Docs.render(GeneratorFixtures::DocsMarkerEdge)
-    row = out.lines.find! { |l| l.includes?("--pipe") }
+    row = out.lines.find!(&.includes?("--pipe"))
     row.should contain "a\\\\|b"
   end
 
   it "renders an empty-string default without bare backticks" do
     out = Faceplate::Generators::Docs.render(GeneratorFixtures::DocsMarkerEdge)
-    row = out.lines.find! { |l| l.includes?("--blank") }
+    row = out.lines.find!(&.includes?("--blank"))
     row.should_not contain "``"
   end
 
   it "leaves a backslash NOT before a pipe undoubled (code spans are literal)" do
     out = Faceplate::Generators::Docs.render(GeneratorFixtures::DocsMarkerEdge)
-    row = out.lines.find! { |l| l.includes?("--slash") }
+    row = out.lines.find!(&.includes?("--slash"))
     row.should contain "a\\b"
     row.should_not contain "a\\\\b"
   end

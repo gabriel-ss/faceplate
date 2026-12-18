@@ -35,7 +35,7 @@ describe Faceplate::Generators::Man do
   it "renders subcommand artifact paths in the synopsis" do
     result = Faceplate::TestRunner.run(GeneratorFixtures::ArtifactRoot, ["child", "--generate-man"])
     result.exit_code.should eq 0
-    synopsis_line = result.stdout.lines.find { |l| l.starts_with?(".B ") && l.includes?("[OPTIONS]") }
+    synopsis_line = result.stdout.lines.find { |line| line.starts_with?(".B ") && line.includes?("[OPTIONS]") }
     synopsis_line.should_not be_nil
     synopsis_line.not_nil!.should contain " child "
   end
@@ -50,7 +50,7 @@ describe Faceplate::Generators::Man do
     result = Faceplate::TestRunner.run(GeneratorFixtures::ManRoot, ["mid", "leaf", "--generate-man"])
     result.exit_code.should eq 0
     result.stdout.should contain ".SH NAME"
-    result.stdout.lines.count { |l| l.starts_with?(".SS ") }.should eq 0
+    result.stdout.lines.count(&.starts_with?(".SS ")).should eq 0
   end
 
   it "uses the full command path in the .TH title" do
@@ -86,21 +86,21 @@ describe Faceplate::Generators::Man do
 
   it "dash-escapes a semver pre-release version in the .TH footer" do
     out = Faceplate::Generators::Man.render(GeneratorFixtures::PreReleaseVersion)
-    th = out.lines.find! { |l| l.starts_with?(".TH") }
+    th = out.lines.find!(&.starts_with?(".TH"))
     th.should contain "1.0.0\\-beta.1"
     th.should_not contain "1.0.0-beta.1"
   end
 
   it "escapes a double-quote in a section label on the .SH macro line" do
     out = Faceplate::Generators::Man.render(GeneratorFixtures::QuotedLabel)
-    sh_line = out.lines.find { |l| l.starts_with?(".SH SAY") }.not_nil!
+    sh_line = out.lines.find!(&.starts_with?(".SH SAY"))
     sh_line.should contain "\\(dq"
     sh_line.should_not contain '"'
   end
 
   it "escapes a backslash in a section label as `\\e` on the .SH macro line" do
     out = Faceplate::Generators::Man.render(GeneratorFixtures::BackslashLabel)
-    sh_line = out.lines.find { |l| l.starts_with?(".SH BACK") }.not_nil!
+    sh_line = out.lines.find!(&.starts_with?(".SH BACK"))
     sh_line.should contain "BACK\\eSLASH"
     sh_line.should_not contain "BACK\\\\SLASH"
   end
@@ -113,8 +113,8 @@ describe Faceplate::Generators::Man do
 
   it "orders top-level ARGUMENTS before OPTIONS" do
     out = Faceplate::Generators::Man.render(GeneratorFixtures::Run)
-    args_at = out.index(".SH ARGUMENTS").not_nil!
-    opts_at = out.index(".SH OPTIONS").not_nil!
+    args_at = out.index!(".SH ARGUMENTS")
+    opts_at = out.index!(".SH OPTIONS")
     args_at.should be < opts_at
   end
 

@@ -38,16 +38,16 @@ describe "meta macros" do
       begin
         File.write(File.join(dir, "shard.yml"), "name: myconsumer\nversion: 9.9.9\n")
         File.write(File.join(dir, "app.cr"), <<-CRYSTAL)
-            require "faceplate"
-            class MyApp < Faceplate::Command
-              version :auto
+          require "faceplate"
+          class MyApp < Faceplate::Command
+            version :auto
 
-              def call : Int32?
-                0
-              end
+            def call : Int32?
+              0
             end
-            puts MyApp.faceplate_version
-            CRYSTAL
+          end
+          puts MyApp.faceplate_version
+          CRYSTAL
         run_consumer(dir).should contain "9.9.9"
       ensure
         FileUtils.rm_rf(dir)

@@ -350,12 +350,12 @@ describe Faceplate::Parser::Dispatcher do
     end
 
     it "carries declared aliases" do
-      server = DispatchApp.schema.subcommands.find { |s| s.canonical == "dispatch-server" }.not_nil!
+      server = DispatchApp.schema.subcommands.find! { |subcommand| subcommand.canonical == "dispatch-server" }
       server.aliases.should eq %w[serve s]
     end
 
     it "carries the class_name for downstream tooling" do
-      build = DispatchApp.schema.subcommands.find { |s| s.canonical == "dispatch-build" }.not_nil!
+      build = DispatchApp.schema.subcommands.find! { |subcommand| subcommand.canonical == "dispatch-build" }
       build.class_name.should eq "DispatchBuild"
     end
   end

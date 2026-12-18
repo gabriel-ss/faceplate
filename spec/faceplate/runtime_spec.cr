@@ -70,10 +70,10 @@ module RuntimeBehaviorSpec
   end
 
   class RaisingName < Faceplate::Command
-    class_property boom : Bool = true
+    class_property? boom : Bool = true
 
     def self.faceplate_name : String
-      raise "faceplate_name blew up" if boom
+      raise "faceplate_name blew up" if boom?
       "raising-name"
     end
 
@@ -207,7 +207,7 @@ module RuntimeBehaviorSpec
 
     subcommand Sub
 
-    def call(&block)
+    def call(&)
       yield
       0
     end
@@ -259,7 +259,7 @@ module RuntimeBehaviorSpec
   class ExitThroughErrorRescue < Faceplate::Command
     def call : Int32?
       raise ::Faceplate::Exit.new(3)
-    rescue ex : ::Faceplate::Error
+    rescue ::Faceplate::Error
       stdout.puts "swallowed"
       99
     end

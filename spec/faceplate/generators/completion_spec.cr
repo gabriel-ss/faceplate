@@ -205,16 +205,16 @@ describe Faceplate::Generators::Completion do
     it "uses different fish function names for dash and underscore names" do
       dash = Faceplate::Generators::Completion.fish("foo-bar")
       underscore = Faceplate::Generators::Completion.fish("foo_bar")
-      dash_func = dash.lines.find(&.starts_with?("function ")).not_nil!
-      underscore_func = underscore.lines.find(&.starts_with?("function ")).not_nil!
+      dash_func = dash.lines.find!(&.starts_with?("function "))
+      underscore_func = underscore.lines.find!(&.starts_with?("function "))
       dash_func.should_not eq underscore_func
     end
 
     it "uses different bash function names for dash and underscore names" do
       dash = Faceplate::Generators::Completion.bash("foo-bar")
       underscore = Faceplate::Generators::Completion.bash("foo_bar")
-      dash_line = dash.lines.find(&.starts_with?("complete -F ")).not_nil!
-      underscore_line = underscore.lines.find(&.starts_with?("complete -F ")).not_nil!
+      dash_line = dash.lines.find!(&.starts_with?("complete -F "))
+      underscore_line = underscore.lines.find!(&.starts_with?("complete -F "))
       dash_line.should_not eq underscore_line
     end
 

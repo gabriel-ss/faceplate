@@ -95,12 +95,12 @@ end
 describe "per-flag `requires:` constraint" do
   describe "schema" do
     it "exposes requires : Array(String) on FieldInfo" do
-      field = RequiresSpec::SchemaProbe.schema.fields.find! { |f| f.name == "b" }
+      field = RequiresSpec::SchemaProbe.schema.fields.find! { |candidate| candidate.name == "b" }
       field.requires.should eq ["a"]
     end
 
     it "is empty for fields without the constraint" do
-      field = RequiresSpec::SchemaProbe.schema.fields.find! { |f| f.name == "a" }
+      field = RequiresSpec::SchemaProbe.schema.fields.find! { |candidate| candidate.name == "a" }
       field.requires.should be_empty
     end
   end

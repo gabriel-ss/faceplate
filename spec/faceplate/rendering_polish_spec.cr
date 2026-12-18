@@ -457,7 +457,7 @@ describe "rendering polish" do
     it "renders a no-description option row without ljust padding" do
       result = Faceplate::TestRunner.run(RenderingPolishSpec::ValueTaker, ["--help"])
       result.success?.should be_true
-      result.stdout.lines.each { |line| line.should eq line.rstrip }
+      result.stdout.each_line { |line| line.should eq line.rstrip }
     end
   end
 
@@ -544,7 +544,7 @@ describe "rendering polish" do
   describe "usage lines" do
     it "shows both direct and command forms for a no-option hybrid command" do
       help = RenderingPolishSpec::NoOptionsHybrid.format_help
-      lines = help.lines.select { |l| l.includes?("Usage") || l.includes?("or:") }
+      lines = help.lines.select { |line| line.includes?("Usage") || line.includes?("or:") }
       lines.size.should eq 2
       lines[0].should_not contain "[OPTIONS]"
       lines[1].should contain "COMMAND"
@@ -552,7 +552,7 @@ describe "rendering polish" do
 
     it "shows the options placeholder for a pure router whose builtins render" do
       help = RenderingPolishSpec::UsagePureRouter.format_help
-      usage_lines = help.lines.select { |l| l.includes?("Usage") || l.includes?("or:") }
+      usage_lines = help.lines.select { |line| line.includes?("Usage") || line.includes?("or:") }
       usage_lines.size.should eq 1
       usage_lines[0].should contain "COMMAND"
       usage_lines[0].should contain "[OPTIONS]"
@@ -560,7 +560,7 @@ describe "rendering polish" do
 
     it "omits the options placeholder for a pure router with no renderable options" do
       help = RenderingPolishSpec::UsageBuiltinlessRouter.format_help
-      usage_lines = help.lines.select { |l| l.includes?("Usage") || l.includes?("or:") }
+      usage_lines = help.lines.select { |line| line.includes?("Usage") || line.includes?("or:") }
       usage_lines.size.should eq 1
       usage_lines[0].should contain "COMMAND"
       usage_lines[0].should_not contain "[OPTIONS]"
@@ -568,7 +568,7 @@ describe "rendering polish" do
 
     it "shows direct and command lines for a hybrid command" do
       help = RenderingPolishSpec::UsageHybrid.format_help
-      usage_lines = help.lines.select { |l| l.includes?("Usage") || l.includes?("or:") }
+      usage_lines = help.lines.select { |line| line.includes?("Usage") || line.includes?("or:") }
       usage_lines.size.should eq 2
       usage_lines[0].should contain "[OPTIONS]"
       usage_lines[1].should contain "COMMAND"
@@ -603,7 +603,7 @@ describe "rendering polish" do
     it "indents option description continuation lines in terminal help" do
       result = Faceplate::TestRunner.run(RenderingPolishSpec::OptionDescriptionContinuation, ["--help"])
       result.exit_code.should eq 0
-      result.stdout.lines.each do |line|
+      result.stdout.each_line do |line|
         line.starts_with?("Commands:").should be_false
       end
     end
@@ -611,7 +611,7 @@ describe "rendering polish" do
     it "indents top-level description continuation lines in terminal help" do
       result = Faceplate::TestRunner.run(RenderingPolishSpec::TopDescriptionContinuation, ["--help"])
       result.exit_code.should eq 0
-      result.stdout.lines.each do |line|
+      result.stdout.each_line do |line|
         line.starts_with?("Commands:").should be_false
       end
     end
@@ -672,9 +672,9 @@ describe "rendering polish" do
 
     it "still hides a zero-valued switch / count default as noise" do
       help = Faceplate::TestRunner.run(RenderingPolishSpec::NonZeroFlagDefaults, ["--help"]).stdout
-      quiet_line = help.lines.find(&.includes?("--quiet")).not_nil!
+      quiet_line = help.lines.find!(&.includes?("--quiet"))
       quiet_line.should_not contain "default"
-      ticks_line = help.lines.find(&.includes?("--ticks")).not_nil!
+      ticks_line = help.lines.find!(&.includes?("--ticks"))
       ticks_line.should_not contain "default"
     end
 
@@ -744,7 +744,7 @@ describe "rendering polish" do
 
     it "recognizes a suffixed literal zero as a count flag's default (no noise marker)" do
       help = Faceplate::TestRunner.run(RenderingPolishSpec::SuffixCountDefault, ["--help"]).stdout
-      ticks_line = help.lines.find(&.includes?("--ticks")).not_nil!
+      ticks_line = help.lines.find!(&.includes?("--ticks"))
       ticks_line.should_not contain "default"
     end
 
@@ -778,28 +778,28 @@ describe "rendering polish" do
   describe "option_section grouping" do
     it "pins the default Options section ahead of the named section in terminal help" do
       help = RenderingPolishSpec::Sectioned.format_help
-      oi = help.index("Options:").not_nil!
-      ni = help.index("Network:").not_nil!
+      oi = help.index!("Options:")
+      ni = help.index!("Network:")
       (oi < ni).should be_true
-      (help.index("--port").not_nil! > oi).should be_true
-      (help.index("--port").not_nil! < ni).should be_true
-      (help.index("--help").not_nil! > oi).should be_true
-      (help.index("--help").not_nil! < ni).should be_true
-      (help.index("--host").not_nil! > ni).should be_true
+      (help.index!("--port") > oi).should be_true
+      (help.index!("--port") < ni).should be_true
+      (help.index!("--help") > oi).should be_true
+      (help.index!("--help") < ni).should be_true
+      (help.index!("--host") > ni).should be_true
     end
 
     it "renders a heading + table per section in docs" do
       out = Faceplate::Generators::Docs.render(RenderingPolishSpec::Sectioned)
       out.should contain "## Network"
       out.should contain "## Options"
-      (out.index("## Options").not_nil! < out.index("## Network").not_nil!).should be_true
+      (out.index!("## Options") < out.index!("## Network")).should be_true
     end
 
     it "renders an uppercased .SH heading per section in man" do
       out = Faceplate::Generators::Man.render(RenderingPolishSpec::Sectioned)
       out.should contain ".SH NETWORK"
       out.should contain ".SH OPTIONS"
-      (out.index(".SH OPTIONS").not_nil! < out.index(".SH NETWORK").not_nil!).should be_true
+      (out.index!(".SH OPTIONS") < out.index!(".SH NETWORK")).should be_true
     end
 
     it "yields a single default section when no option_section is used" do
@@ -812,7 +812,7 @@ describe "rendering polish" do
     it "pins the default section first even when a named section is declared earlier" do
       sections = RenderingPolishSpec::Sectioned.schema.option_sections
       sections.first[:section].should be_nil
-      sections.map { |s| s[:section] }.should eq [nil, "Network"]
+      sections.map(&.[:section]).should eq [nil, "Network"]
     end
   end
 
@@ -919,7 +919,7 @@ describe "rendering polish" do
       schema = RenderingPolishSpec::BlankRuntimeProse.schema
       schema.epilog.should be_nil
       schema.banner.should be_nil
-      cfg = schema.fields.find! { |f| f.name == "cfg" }
+      cfg = schema.fields.find! { |field| field.name == "cfg" }
       cfg.description.should be_nil
     end
 
@@ -938,7 +938,7 @@ describe "rendering polish" do
       ep = cmd.format_epilog(cmd.schema, ["e"]).not_nil!
       lines = ep.lines
       lines.first.should eq "footer"
-      lines.any? { |l| l == "Options:" }.should be_false
+      lines.should_not contain "Options:"
       ep.should contain "Options:"
     end
 

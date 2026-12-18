@@ -25,11 +25,11 @@ module Notes
     end
 
     def self.find(id : Int32) : Note?
-      @@notes.find { |n| n.id == id }
+      @@notes.find { |note| note.id == id }
     end
 
     def self.add(title : String) : Note
-      next_id = @@notes.map(&.id).max + 1
+      next_id = @@notes.max_of(&.id) + 1
       note = Note.new(next_id, title, false)
       @@notes << note
       note
@@ -37,13 +37,13 @@ module Notes
 
     def self.remove(id : Int32) : Bool
       before = @@notes.size
-      @@notes.reject! { |n| n.id == id }
+      @@notes.reject! { |note| note.id == id }
       @@notes.size < before
     end
 
     def self.search(query : String) : Array(Note)
-      q = query.downcase
-      @@notes.select { |n| n.title.downcase.includes?(q) }
+      normalized_query = query.downcase
+      @@notes.select(&.title.downcase.includes?(normalized_query))
     end
   end
 
@@ -66,7 +66,7 @@ module Notes
     flag archived, description: "Include archived notes"
 
     def call : Int32?
-      Store.all(archived?).each { |n| stdout.puts "##{n.id}: #{n.title}" }
+      Store.all(archived?).each { |note| stdout.puts "##{note.id}: #{note.title}" }
       0
     end
   end
@@ -115,7 +115,7 @@ module Notes
         stderr.puts "no matches"
         return 1
       end
-      results.each { |n| stdout.puts "##{n.id}: #{n.title}" }
+      results.each { |note| stdout.puts "##{note.id}: #{note.title}" }
       0
     end
   end

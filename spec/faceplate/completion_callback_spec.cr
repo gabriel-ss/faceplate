@@ -61,7 +61,7 @@ module CompletionCallbackSpec
 
   class Depth2Leaf < Faceplate::Command
     argument target : String do
-      completion { |c| %w[alpha beta].select(&.starts_with?(c)) }
+      completion { |current| %w[alpha beta].select(&.starts_with?(current)) }
     end
 
     def call : Int32?
@@ -87,10 +87,10 @@ module CompletionCallbackSpec
 
   class TwoPositionals < Faceplate::Command
     argument first : String do
-      completion { |c| %w[a1 a2].select(&.starts_with?(c)) }
+      completion { |current| %w[a1 a2].select(&.starts_with?(current)) }
     end
     argument second : String do
-      completion { |c| %w[b1 b2].select(&.starts_with?(c)) }
+      completion { |current| %w[b1 b2].select(&.starts_with?(current)) }
     end
 
     def call : Int32?
@@ -434,12 +434,12 @@ end
 describe "dynamic completion callbacks" do
   describe "schema" do
     it "exposes dynamic_completion? = true for fields with a completion block" do
-      field = CompletionCallbackSpec::App.schema.fields.find! { |f| f.name == "preset" }
+      field = CompletionCallbackSpec::App.schema.fields.find! { |candidate| candidate.name == "preset" }
       field.dynamic_completion?.should be_true
     end
 
     it "is false for plain options" do
-      field = CompletionCallbackSpec::App.schema.fields.find! { |f| f.name == "label" }
+      field = CompletionCallbackSpec::App.schema.fields.find! { |candidate| candidate.name == "label" }
       field.dynamic_completion?.should be_false
     end
   end
@@ -573,9 +573,9 @@ describe "dynamic completion callbacks" do
     it "emits actions (--help) before user options, matching help's ordering" do
       result = run(CompletionCallbackSpec::App, ["__faceplate_complete", "--", "-"])
       result.success?.should be_true
-      names = result.stdout.lines.map { |l| l.split('\t').first }
-      help_idx = names.index("--help").not_nil!
-      preset_idx = names.index("--preset").not_nil!
+      names = result.stdout.lines.map(&.split('\t').first)
+      help_idx = names.index!("--help")
+      preset_idx = names.index!("--preset")
       help_idx.should be < preset_idx
     end
 

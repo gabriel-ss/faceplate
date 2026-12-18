@@ -34,10 +34,10 @@ end
 describe "group enrollment across helper-macro expansions" do
   it "schema reports the macro-expanded fields as group members" do
     schema = GroupHelperMacroSpec::App.schema
-    auth = schema.groups.find { |g| g.name == "auth" }.not_nil!
+    auth = schema.groups.find! { |group| group.name == "auth" }
     auth.members.sort.should eq ["api_key", "bearer_token", "token"]
 
-    endpoint = schema.groups.find { |g| g.name == "endpoint" }.not_nil!
+    endpoint = schema.groups.find! { |group| group.name == "endpoint" }
     endpoint.members.sort.should eq ["host", "port"]
   end
 

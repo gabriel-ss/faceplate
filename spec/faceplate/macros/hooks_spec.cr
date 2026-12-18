@@ -226,7 +226,7 @@ module HooksSpec
   end
 
   class UnderscoreOnError < Faceplate::Command
-    class_property captured : Bool = false
+    class_property? captured : Bool = false
 
     on_error { |_| @@captured = true }
 
@@ -348,7 +348,7 @@ describe "hook macros" do
     it "accepts underscore as the on_error block argument" do
       HooksSpec::UnderscoreOnError.captured = false
       Faceplate::TestRunner.run(HooksSpec::UnderscoreOnError, [] of String)
-      HooksSpec::UnderscoreOnError.captured.should be_true
+      HooksSpec::UnderscoreOnError.captured?.should be_true
     end
   end
 

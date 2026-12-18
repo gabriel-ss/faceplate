@@ -20,7 +20,7 @@ module BuiltinsSpec
     builtin_docs
 
     option count : Int32 = 1 do
-      validate { |n| n > 0 || "must be positive" }
+      validate { |value| value > 0 || "must be positive" }
     end
   end
 
@@ -252,7 +252,7 @@ end
 
 module ActionSpec
   class Dump < Faceplate::Command
-    class_property dumped : Bool = false
+    class_property? dumped : Bool = false
 
     action :dump, flag: "--dump", short: "-d", description: "Dump and exit" do
       Dump.dumped = true
@@ -281,7 +281,7 @@ module ActionSpec
   class DispatchRoot < Faceplate::Command
     version "1.2.3"
     subcommand DispatchChild, as: "child"
-    class_property fired : Bool = false
+    class_property? fired : Bool = false
 
     option port : Int32 = 0, env: "ACTION_PORT"
 
@@ -328,7 +328,7 @@ module ActionSpec
   end
 
   class DigitShortAction < Faceplate::Command
-    class_property fired : Bool = false
+    class_property? fired : Bool = false
 
     action :one, short: "-1" do
       DigitShortAction.fired = true
@@ -342,7 +342,7 @@ module ActionSpec
 
   class NoActionInitProbe < Faceplate::Command
     subcommand DispatchChild, as: "child"
-    class_property initialized : Bool = false
+    class_property? initialized : Bool = false
 
     def initialize
       NoActionInitProbe.initialized = true
@@ -350,11 +350,11 @@ module ActionSpec
   end
 
   class PrescanUserAction < Faceplate::Command
-    class_property dump_fired : Bool = false
-    class_property help_first : Bool = false
+    class_property? dump_fired : Bool = false
+    class_property? help_first : Bool = false
 
     def initialize
-      raise "init must not run when --help comes first" if PrescanUserAction.help_first
+      raise "init must not run when --help comes first" if PrescanUserAction.help_first?
     end
 
     action :dump, flag: "--dump" do
@@ -705,14 +705,14 @@ describe "action macro" do
       ActionSpec::Dump.dumped = false
       result = run(ActionSpec::Dump, ["--dump"])
       result.exit_code.should eq 0
-      ActionSpec::Dump.dumped.should be_true
+      ActionSpec::Dump.dumped?.should be_true
     end
 
     it "fires on the short form" do
       ActionSpec::Dump.dumped = false
       result = run(ActionSpec::Dump, ["-d"])
       result.exit_code.should eq 0
-      ActionSpec::Dump.dumped.should be_true
+      ActionSpec::Dump.dumped?.should be_true
     end
 
     it "does not fire when absent" do
@@ -720,7 +720,7 @@ describe "action macro" do
       result = run(ActionSpec::Dump, [] of String)
       result.exit_code.should eq 0
       result.stdout.should contain "normal run"
-      ActionSpec::Dump.dumped.should be_false
+      ActionSpec::Dump.dumped?.should be_false
     end
   end
 
@@ -759,19 +759,19 @@ describe "action macro" do
       result = run(ActionSpec::Dump, ["-d=xyz"])
       result.exit_code.should_not eq 0
       result.stderr.should contain "takes no value"
-      ActionSpec::Dump.dumped.should be_false
+      ActionSpec::Dump.dumped?.should be_false
     end
   end
 
   describe "builtins as actions" do
     it "stores help in schema.actions, not schema.options" do
       ActionSpec::BuiltinHost.schema.actions.any? { |a| a.name == "help" }.should be_true
-      ActionSpec::BuiltinHost.schema.options.any? { |o| o.long == "help" }.should be_false
+      ActionSpec::BuiltinHost.schema.options.any? { |option| option.long == "help" }.should be_false
     end
 
     it "stores version in schema.actions, not schema.options" do
       ActionSpec::BuiltinHost.schema.actions.any? { |a| a.name == "version" }.should be_true
-      ActionSpec::BuiltinHost.schema.options.any? { |o| o.long == "version" }.should be_false
+      ActionSpec::BuiltinHost.schema.options.any? { |option| option.long == "version" }.should be_false
     end
 
     it "still renders help" do
@@ -811,7 +811,7 @@ describe "action macro" do
       result.exit_code.should eq 2
       result.stderr.should contain "unknown command"
       result.stdout.should be_empty
-      ActionSpec::DispatchRoot.fired.should be_false
+      ActionSpec::DispatchRoot.fired?.should be_false
     end
 
     it "does not run non-raising actions or process env on dispatch failure" do
@@ -820,7 +820,7 @@ describe "action macro" do
       result.exit_code.should eq 2
       result.stderr.should contain "unknown command"
       result.stderr.should_not contain "ACTION_PORT"
-      ActionSpec::DispatchRoot.fired.should be_false
+      ActionSpec::DispatchRoot.fired?.should be_false
     end
 
     it "fires non-raising actions and still runs call on normal dispatch" do
@@ -828,7 +828,7 @@ describe "action macro" do
       result = run(ActionSpec::DispatchRoot, ["--log"])
       result.success?.should be_true
       result.stdout.should contain "call"
-      ActionSpec::DispatchRoot.fired.should be_true
+      ActionSpec::DispatchRoot.fired?.should be_true
     end
 
     it "does not instantiate a command on dispatch failure" do
@@ -836,7 +836,7 @@ describe "action macro" do
       result = run(ActionSpec::NoActionInitProbe, ["bogus"])
       result.exit_code.should eq 2
       result.stderr.should contain "unknown command"
-      ActionSpec::NoActionInitProbe.initialized.should be_false
+      ActionSpec::NoActionInitProbe.initialized?.should be_false
     end
   end
 
@@ -861,7 +861,7 @@ describe "action macro" do
       result = run(ActionSpec::PrescanUserAction, ["--dump", "--help"])
       result.exit_code.should eq 0
       result.stdout.should contain "Usage:"
-      ActionSpec::PrescanUserAction.dump_fired.should be_false
+      ActionSpec::PrescanUserAction.dump_fired?.should be_false
     ensure
       ActionSpec::PrescanUserAction.help_first = false
     end
@@ -872,12 +872,12 @@ describe "action macro" do
       ActionSpec::DigitShortAction.fired = false
       result = run(ActionSpec::DigitShortAction, ["-1"])
       result.exit_code.should eq 0
-      ActionSpec::DigitShortAction.fired.should be_true
+      ActionSpec::DigitShortAction.fired?.should be_true
     end
 
     it "renders short-only actions without a dangling comma" do
       result = run(ActionSpec::ShortOnly, ["--help"])
-      line = result.stdout.lines.find { |l| l.includes?("short-only action") }
+      line = result.stdout.lines.find(&.includes?("short-only action"))
       line.should_not be_nil
       line.not_nil!.should contain "-p"
       line.not_nil!.should_not match(/-p,\s+(?:short-only action|$)/)

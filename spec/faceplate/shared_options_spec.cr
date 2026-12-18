@@ -181,10 +181,10 @@ describe "`option_section` grouping across all three sharing paths" do
 
   it "pins the default section first, then one heading per named section in first-appearance order" do
     help = SectionSharingSpec::App.format_help
-    oi = help.index("Options:").not_nil!
-    gi = help.index("Global:").not_nil!
-    ni = help.index("Network:").not_nil!
-    li = help.index("Local:").not_nil!
+    oi = help.index!("Options:")
+    gi = help.index!("Global:")
+    ni = help.index!("Network:")
+    li = help.index!("Local:")
     (oi < gi).should be_true
     (gi < ni).should be_true
     (ni < li).should be_true
@@ -192,19 +192,19 @@ describe "`option_section` grouping across all three sharing paths" do
 
   it "places each option under its own section heading" do
     help = SectionSharingSpec::App.format_help
-    oi = help.index("Options:").not_nil!
-    gi = help.index("Global:").not_nil!
-    ni = help.index("Network:").not_nil!
-    li = help.index("Local:").not_nil!
-    (help.index("--port").not_nil! > oi).should be_true
-    (help.index("--port").not_nil! < gi).should be_true
-    (help.index("--help").not_nil! > oi).should be_true
-    (help.index("--help").not_nil! < gi).should be_true
-    (help.index("--verbose").not_nil! > gi).should be_true
-    (help.index("--verbose").not_nil! < ni).should be_true
-    (help.index("--host").not_nil! > ni).should be_true
-    (help.index("--host").not_nil! < li).should be_true
-    (help.index("--retries").not_nil! > li).should be_true
+    oi = help.index!("Options:")
+    gi = help.index!("Global:")
+    ni = help.index!("Network:")
+    li = help.index!("Local:")
+    (help.index!("--port") > oi).should be_true
+    (help.index!("--port") < gi).should be_true
+    (help.index!("--help") > oi).should be_true
+    (help.index!("--help") < gi).should be_true
+    (help.index!("--verbose") > gi).should be_true
+    (help.index!("--verbose") < ni).should be_true
+    (help.index!("--host") > ni).should be_true
+    (help.index!("--host") < li).should be_true
+    (help.index!("--retries") > li).should be_true
   end
 end
 

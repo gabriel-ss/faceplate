@@ -53,23 +53,23 @@ describe "compile-time errors" do
   describe "field source inspection" do
     it "rejects misspelled field symbols outside a command" do
       assert_compile_error <<-SNIPPET, "Options are: :port"
-          class Server < Faceplate::Command
-            option port : Int32 = 8080
-          end
-          Server.new.source_of(:prot)
-          SNIPPET
+        class Server < Faceplate::Command
+          option port : Int32 = 8080
+        end
+        Server.new.source_of(:prot)
+        SNIPPET
     end
 
     it "rejects aliases instead of field names inside a command" do
       assert_compile_error <<-SNIPPET, "Options are: :host"
-          class Server < Faceplate::Command
-            option host : String?, aliases: %w[hostname]
-            def call : Int32?
-              provided?(:hostname) ? 0 : 1
-            end
+        class Server < Faceplate::Command
+          option host : String?, aliases: %w[hostname]
+          def call : Int32?
+            provided?(:hostname) ? 0 : 1
           end
-          Server.new.call
-          SNIPPET
+        end
+        Server.new.call
+        SNIPPET
     end
   end
 
@@ -739,9 +739,9 @@ describe "compile-time errors" do
     end
 
     it "rejects control characters in the label" do
-      assert_compile_error <<-SNIPPET, "contains control characters"
+      assert_compile_error <<-'SNIPPET', "contains control characters"
           class X < Faceplate::Command
-            option_section "bad\\nOptions:" do
+            option_section "bad\nOptions:" do
               option verbose : Bool = false
             end
             def call : Int32?; 0; end
@@ -750,9 +750,9 @@ describe "compile-time errors" do
     end
 
     it "rejects a C1 control char in `value_name:` (not just C0)" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            option foo : String?, value_name: "FI\\u009bLE"
+            option foo : String?, value_name: "FI\u009bLE"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -1422,9 +1422,9 @@ describe "compile-time errors" do
     end
 
     it "rejects control characters in literal builtin descriptions" do
-      assert_compile_error <<-SNIPPET, "`description:` on `builtin_version` contains control characters"
+      assert_compile_error <<-'SNIPPET', "`description:` on `builtin_version` contains control characters"
           class X < Faceplate::Command
-            builtin_version description: "bad\\rtext"
+            builtin_version description: "bad\rtext"
           end
         SNIPPET
     end
@@ -1752,7 +1752,7 @@ describe "compile-time errors" do
         error: output,
       )
       File.delete?(tmp)
-      status.success?.should be_true, "expected clean compile; got: #{output.to_s}"
+      status.success?.should be_true, "expected clean compile; got: #{output}"
     end
   end
 
@@ -2171,9 +2171,9 @@ describe "compile-time errors" do
     end
 
     it "rejects a TAB in `description` text (only `\\n` is exempt)" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            description "col1\\tcol2"
+            description "col1\tcol2"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -2189,18 +2189,18 @@ describe "compile-time errors" do
     end
 
     it "rejects a TAB in option `description:`" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            option foo : Int32 = 0, description: "a\\tb"
+            option foo : Int32 = 0, description: "a\tb"
             def call : Int32?; 0; end
           end
         SNIPPET
     end
 
     it "rejects a TAB in action `description:`" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            action :go, flag: "--go", description: "a\\tb" do
+            action :go, flag: "--go", description: "a\tb" do
             end
             def call : Int32?; 0; end
           end
@@ -2291,18 +2291,18 @@ describe "compile-time errors" do
     end
 
     it "rejects CR / control characters in description" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            description "safe\\r## Injected"
+            description "safe\r## Injected"
             def call : Int32?; 0; end
           end
         SNIPPET
     end
 
     it "rejects CR / control characters in option description" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            option foo : String?, description: "first\\rOptions:\\r --evil"
+            option foo : String?, description: "first\rOptions:\r --evil"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -2450,9 +2450,9 @@ describe "compile-time errors" do
 
   describe "alias and disable builtins guards" do
     it "rejects control characters in `aliases` declared in-class" do
-      assert_compile_error <<-SNIPPET, "must match [A-Za-z0-9._][A-Za-z0-9._-]*"
+      assert_compile_error <<-'SNIPPET', "must match [A-Za-z0-9._][A-Za-z0-9._-]*"
           class X < Faceplate::Command
-            aliases "evil\\nCommands"
+            aliases "evil\nCommands"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -2536,9 +2536,9 @@ describe "compile-time errors" do
     end
 
     it "rejects `\#{...}` interpolation marker in group name" do
-      assert_compile_error <<-SNIPPET, "contains"
+      assert_compile_error <<-'SNIPPET', "contains"
           class X < Faceplate::Command
-            group :"\#{oops}", require: :at_most_one do
+            group :"#{oops}", require: :at_most_one do
               option foo : String?
             end
             def call : Int32?; 0; end
@@ -2547,10 +2547,10 @@ describe "compile-time errors" do
     end
 
     it "resolves interpolated argument placeholders in the declaration scope" do
-      assert_compiles <<-SNIPPET
+      assert_compiles <<-'SNIPPET'
           class X < Faceplate::Command
             LABEL = "INPUT"
-            argument file : String?, value_name: "\#{LABEL}_FILE"
+            argument file : String?, value_name: "#{LABEL}_FILE"
             def call : Int32?; 0; end
           end
           X.schema
@@ -2635,9 +2635,9 @@ describe "compile-time errors" do
     end
 
     it "rejects invalid env: identifier" do
-      assert_compile_error <<-SNIPPET, "not a valid POSIX env-var identifier"
+      assert_compile_error <<-'SNIPPET', "not a valid POSIX env-var identifier"
           class X < Faceplate::Command
-            option foo : String?, env: "GOOD\\nFAKE"
+            option foo : String?, env: "GOOD\nFAKE"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -2786,9 +2786,9 @@ describe "compile-time errors" do
 
   describe "group name and option literal guards" do
     it "rejects control characters in group name" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            group :"bad\\nCommands:\\n evil", require: :at_most_one do
+            group :"bad\nCommands:\n evil", require: :at_most_one do
               option foo : String?
             end
             def call : Int32?; 0; end
@@ -2882,9 +2882,9 @@ describe "compile-time errors" do
     end
 
     it "rejects control characters in value_name" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            option foo : String?, value_name: "VAL\\nCommands:"
+            option foo : String?, value_name: "VAL\nCommands:"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -2949,9 +2949,9 @@ describe "compile-time errors" do
     end
 
     it "rejects multi-line short" do
-      assert_compile_error <<-SNIPPET, "outside the safe set"
+      assert_compile_error <<-'SNIPPET', "outside the safe set"
           class X < Faceplate::Command
-            option weird : Bool = false, short: "x\\ny"
+            option weird : Bool = false, short: "x\ny"
             def call : Int32?; 0; end
           end
         SNIPPET
@@ -3385,27 +3385,27 @@ describe "compile-time errors" do
     end
 
     it "rejects a control character in a `banner` (ANSI escapes excepted)" do
-      assert_compile_error <<-SNIPPET, "control characters"
+      assert_compile_error <<-'SNIPPET', "control characters"
           class X < Faceplate::Command
-            banner "bad\\abell"
+            banner "bad\abell"
             def call : Int32?; 0; end
           end
         SNIPPET
     end
 
     it "allows ANSI escapes in a `banner`" do
-      assert_compiles <<-SNIPPET
+      assert_compiles <<-'SNIPPET'
           class X < Faceplate::Command
-            banner "\\e[36mHI\\e[0m"
+            banner "\e[36mHI\e[0m"
             def call : Int32?; 0; end
           end
         SNIPPET
     end
 
     it "allows a non-SGR escape in a `banner` (stripped wholesale at render, not rejected)" do
-      assert_compiles <<-SNIPPET
+      assert_compiles <<-'SNIPPET'
           class X < Faceplate::Command
-            banner "\\e[?25l"
+            banner "\e[?25l"
             def call : Int32?; 0; end
           end
         SNIPPET

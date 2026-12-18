@@ -36,7 +36,7 @@ private def reachable_artifacts(snippet : String)
     chdir: File.expand_path("../..", __DIR__), input: IO::Memory.new(source), output: output, error: output,
   )
   status.success?.should be_true, output.to_s
-  output.to_s.lines.select(&.starts_with?("reachable:")).map(&.lchop("reachable:")).uniq.sort
+  output.to_s.lines.select(&.starts_with?("reachable:")).map(&.lchop("reachable:")).uniq!.sort!
 end
 
 private class ManualArtifactApp < Faceplate::Command

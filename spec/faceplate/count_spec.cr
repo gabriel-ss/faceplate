@@ -96,17 +96,17 @@ end
 describe "count flags (`accumulate: true`)" do
   describe "schema" do
     it "exposes accumulate? on FieldInfo" do
-      field = CountSpec::App.schema.fields.find! { |f| f.name == "verbosity" }
+      field = CountSpec::App.schema.fields.find! { |candidate| candidate.name == "verbosity" }
       field.accumulate?.should be_true
     end
 
     it "is false for non-accumulate fields" do
-      field = CountSpec::App.schema.fields.find! { |f| f.name == "ratio" }
+      field = CountSpec::App.schema.fields.find! { |candidate| candidate.name == "ratio" }
       field.accumulate?.should be_false
     end
 
     it "marks the field as parameterless? alongside switch?" do
-      field = CountSpec::App.schema.fields.find! { |f| f.name == "verbosity" }
+      field = CountSpec::App.schema.fields.find! { |candidate| candidate.name == "verbosity" }
       field.parameterless?.should be_true
       field.switch?.should be_false
     end

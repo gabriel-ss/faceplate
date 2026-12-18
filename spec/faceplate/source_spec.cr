@@ -98,7 +98,7 @@ describe "command field sources" do
   it "supports runtime field names from a resolved leaf and rejects unknown names" do
     leaf = SourceSpec::Root.parse(%w[check --disabled file], env: {} of String => String)
     fields = leaf.class.schema.fields.select { |field| leaf.provided?(field.name) }
-    fields.map(&.name).sort.should eq %w[enabled file]
+    fields.map(&.name).sort!.should eq %w[enabled file]
     leaf.source_of("file").argv?.should be_true
     expect_raises(ArgumentError, /unknown field.*prot/) { leaf.source_of("prot") }
     expect_raises(ArgumentError, /unknown field.*help/) { leaf.provided?("help") }

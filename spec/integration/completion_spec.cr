@@ -18,12 +18,12 @@ end
 
 private def utf8_locale : String?
   io = IO::Memory.new
-  return nil unless Process.run("locale", ["-a"], output: io, error: Process::Redirect::Close).success?
+  return unless Process.run("locale", ["-a"], output: io, error: Process::Redirect::Close).success?
   available = io.to_s.lines.map(&.strip)
   %w[C.UTF-8 C.utf8 en_US.UTF-8 en_US.utf8].find { |loc| available.includes?(loc) }
 end
 
-private def with_sandbox(&block : String ->)
+private def with_sandbox(& : String ->)
   dir = File.tempname("faceplate-completion-spec-", "")
   Dir.mkdir_p(dir)
   begin
@@ -107,7 +107,7 @@ describe "shell completions (real-shell battle test)" do
             run_completion "demo db "
             run_completion "demo db migrate --s"
             run_completion "demo run --preset "
-          SH
+            SH
 
           out.should match(/demo  -> \[.*\brun\b.*\bvalidate\b.*\bdb\b.*\becho\b.*\]/)
           out.should match(/demo r -> \[.*\brun\b.*\br\b.*\]/)
@@ -130,7 +130,7 @@ describe "shell completions (real-shell battle test)" do
             COMPREPLY=()
             _faceplate_demo "#{DEMO_BIN}"
             echo "attached -> [${COMPREPLY[*]}]"
-          SH
+            SH
 
           out.should contain "attached -> [debug]"
         end
@@ -148,7 +148,7 @@ describe "shell completions (real-shell battle test)" do
             COMPREPLY=()
             _faceplate_demo "#{DEMO_BIN}"
             echo "count=${#COMPREPLY[@]}"
-          SH
+            SH
 
           out.should contain "count=0"
         end
@@ -166,7 +166,7 @@ describe "shell completions (real-shell battle test)" do
             COMPREPLY=()
             _faceplate_demo "#{DEMO_BIN}"
             echo "midword -> [${COMPREPLY[*]}]"
-          SH
+            SH
 
           out.should match(/midword -> \[.*\brun\b.*\]/)
         end
@@ -188,7 +188,7 @@ describe "shell completions (real-shell battle test)" do
               COMPREPLY=()
               _faceplate_demo "#{DEMO_BIN}"
               echo "mb -> [${COMPREPLY[*]}]"
-            SH
+              SH
 
             out.should contain "mb -> [debug]"
           end
@@ -210,7 +210,7 @@ describe "shell completions (real-shell battle test)" do
               COMPREPLY=()
               _faceplate_demo "#{DEMO_BIN}"
               printf '%s\\n' "${COMPREPLY[@]}"
-            SH
+              SH
 
             out.should contain "café-release"
             out.should_not contain "303"
@@ -233,7 +233,7 @@ describe "shell completions (real-shell battle test)" do
             t 'demo run --label "a b" --preset re' dquote
             t "demo run --label 'a b' --preset mi" squote
             t 'demo run --label a\\ b --preset fu' escape
-          SH
+            SH
 
           out.should contain "dquote -> [release]"
           out.should contain "squote -> [minimal-debug]"
@@ -255,7 +255,7 @@ describe "shell completions (real-shell battle test)" do
             }
             t 'demo run --preset "de' openval
             t 'demo run "task-' openpos
-          SH
+            SH
 
           out.should contain "openval -> [debug]"
           out.should match(/openpos -> \[.*\btask-deploy\b.*\btask-rollback\b.*\]/)
@@ -277,7 +277,7 @@ describe "shell completions (real-shell battle test)" do
             t 'demo r' subcmd
             t 'demo run --d' optname
             t 'demo run --preset=de' attached
-          SH
+            SH
 
           out.should match(/subcmd -> \[.*\brun\b.*\br\b.*\]/)
           out.should contain "optname -> [--dry-run]"
@@ -299,7 +299,7 @@ describe "shell completions (real-shell battle test)" do
             }
             t 'demo run --preset=fu\\l' escaped
             t 'demo run --preset=de' plain
-          SH
+            SH
 
           out.should contain "escaped -> [full-release]"
           out.should_not contain "--preset=full-release"
@@ -320,7 +320,7 @@ describe "shell completions (real-shell battle test)" do
             COMPREPLY=()
             _faceplate_demo "#{fake}"
             echo "openq -> [${COMPREPLY[0]}]"
-          SH
+            SH
 
           out.should contain "openq -> [my document]"
           out.should_not contain "my\\ document"
@@ -340,7 +340,7 @@ describe "shell completions (real-shell battle test)" do
             COMPREPLY=()
             _faceplate_demo "#{fake}"
             echo "unquoted -> [${COMPREPLY[0]}]"
-          SH
+            SH
 
           out.should contain "unquoted -> [my\\ document]"
         end
@@ -366,7 +366,7 @@ describe "shell completions (real-shell battle test)" do
                 echo "  $c"
               end
             end
-          FISH
+            FISH
           out = run_shell("fish", sandbox, script)
 
           out.should match(/INPUT: demo \n(.|\n)*?  run(\t[^\n]*)?\n/)
@@ -394,7 +394,7 @@ describe "shell completions (real-shell battle test)" do
             for c in (complete -C 'demo run --label "a b" --preset re')
               echo "  $c"
             end
-          FISH
+            FISH
           out = run_shell("fish", sandbox, script)
 
           out.should match(/INPUT: quoted-sub\n(.|\n)*?  migrate(\t[^\n]*)?\n/)
@@ -417,7 +417,7 @@ describe "shell completions (real-shell battle test)" do
             autoload -Uz compinit
             compinit -u 2>/dev/null
             whence -v _demo
-          ZSH
+            ZSH
           out.should contain "_demo is an autoload"
         end
       end
@@ -449,7 +449,7 @@ describe "shell completions (real-shell battle test)" do
             words=(#{DEMO_BIN} run --preset "")
             CURRENT=4
             _demo
-          ZSH
+            ZSH
 
           out.should contain "run:Run a task"
           out.should contain "validate:Validate"
@@ -490,7 +490,7 @@ describe "shell completions (real-shell battle test)" do
             words=(#{DEMO_BIN} run --preset '"re"')
             CURRENT=4
             _demo
-          ZSH
+            ZSH
 
           out.should match(/quoted subcommand ---\n(.|\n)*?migrate:/)
           out.should match(/quoted value partial ---\n(.|\n)*?^release$/m)
@@ -516,7 +516,7 @@ describe "shell completions (real-shell battle test)" do
             words=(#{fake} run --preset co)
             CURRENT=4
             _demo
-          ZSH
+            ZSH
 
           out.should contain "co\\:lon"
           out.should_not match(/^co:lon$/m)
