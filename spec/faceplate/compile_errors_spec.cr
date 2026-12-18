@@ -73,6 +73,43 @@ describe "compile-time errors" do
     end
   end
 
+  describe "passthrough declarations" do
+    it "rejects passthrough on a scalar or parsed array" do
+      ["String", "Array(Int32)"].each do |type|
+        assert_compile_error <<-SNIPPET, "requires a final `Array(String)`"
+            class Wrapper < Faceplate::Command
+              argument args : #{type}, passthrough: true
+            end
+          SNIPPET
+      end
+    end
+
+    it "rejects passthrough on named options" do
+      assert_compile_error <<-SNIPPET, "unknown kwarg `passthrough:`"
+          class Wrapper < Faceplate::Command
+            option args : Array(String), passthrough: true
+          end
+        SNIPPET
+    end
+
+    it "rejects positional declarations after a forwarded argument" do
+      assert_compile_error <<-SNIPPET, "variadic must be last"
+          class Wrapper < Faceplate::Command
+            argument args : Array(String), passthrough: true
+            argument extra : String?
+          end
+        SNIPPET
+    end
+
+    it "requires a boolean literal to select passthrough" do
+      assert_compile_error <<-SNIPPET, "expects a Bool literal"
+          class Wrapper < Faceplate::Command
+            argument args : Array(String), passthrough: "yes"
+          end
+        SNIPPET
+    end
+  end
+
   describe "default descriptions" do
     it "does not let display text hide a required marker" do
       assert_compile_error <<-SNIPPET, "cannot describe a required field"

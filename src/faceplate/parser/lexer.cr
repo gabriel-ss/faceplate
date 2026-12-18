@@ -10,7 +10,9 @@ module Faceplate::Parser
       path : Array(Command.class),
       path_names : Array(String),
       pending_value : Token::Binding? = nil,
-      stuck : Token? = nil do
+      stuck : Token? = nil,
+      positionals_seen : Int32 = 0,
+      end_of_opts : Bool = false do
       def leaf : Command.class
         path.last
       end
@@ -21,6 +23,7 @@ module Faceplate::Parser
       path = [root] of Command.class
       path_names = [program_name || root.faceplate_name]
       current = root
+      positionals_seen = 0
       end_of_opts = false
       pending_value : Token::Binding? = nil
       stuck : Token? = nil
@@ -28,6 +31,7 @@ module Faceplate::Parser
       argv.each_with_index do |raw, i|
         if end_of_opts
           tokens << Token.new(:positional, i, raw)
+          positionals_seen += 1
         elsif pending_value
           tokens << Token.new(:value, i, raw)
           pending_value = nil
@@ -48,12 +52,15 @@ module Faceplate::Parser
           tokens << Token.new(:verb, i, raw, name: info.canonical, verb_klass: current)
         else
           token = Token.new(:positional, i, raw)
-          stuck ||= token if current.schema.has_subcommands?
+          schema = current.schema
+          stuck ||= token if schema.has_subcommands?
+          end_of_opts = schema.passthrough_index == positionals_seen
+          positionals_seen += 1
           tokens << token
         end
       end
 
-      Result.new(tokens, path, path_names, pending_value, stuck)
+      Result.new(tokens, path, path_names, pending_value, stuck, positionals_seen, end_of_opts)
     end
 
     private def classify_long(raw : String, index : Int32, klass : Command.class) : Token

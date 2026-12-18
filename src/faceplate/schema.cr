@@ -37,6 +37,7 @@ module Faceplate
     getter? time : Bool
     getter? path : Bool
     getter? multi : Bool
+    getter? passthrough : Bool
     getter? switch : Bool
     getter? required : Bool
     getter negation : String?
@@ -75,6 +76,7 @@ module Faceplate
       @time : Bool = false,
       @path : Bool = false,
       @multi : Bool = false,
+      @passthrough : Bool = false,
       @switch : Bool = false,
       @required : Bool = false,
       @negation : String? = nil,
@@ -275,6 +277,7 @@ module Faceplate
     copy_getter subcommands : Array(SubcommandInfo)
     copy_getter actions : Array(ActionInfo)
     getter? has_own_call : Bool
+    getter passthrough_index : Int32?
 
     def initialize(
       *,
@@ -291,6 +294,9 @@ module Faceplate
       @actions : Array(ActionInfo) = [] of ActionInfo,
       @has_own_call : Bool = true,
     )
+      if @fields.any?(&.passthrough?)
+        @passthrough_index = @fields.count(&.argument?) - 1
+      end
     end
 
     def usage_lines(path : Array(String)) : Array(String)

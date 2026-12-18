@@ -18,8 +18,8 @@ module Faceplate
         return emit_value_candidates(binding.owner, field, current, "", stdout)
       end
 
-      consumed = lexed.tokens.count(&.kind.positional?)
-      unless lexed.tokens.any?(&.kind.terminator?)
+      consumed = lexed.positionals_seen
+      unless lexed.end_of_opts
         if current == "-" || Parser::Lexer.option_like?(current, klass)
           return complete_option(klass, current, stdout)
         end

@@ -56,6 +56,32 @@ Read fields in `call` or a [before hook](hooks.md), not in `initialize`.
 Construction happens before input is applied. Reading a required field then
 raises an error; other getters still return their initial values.
 
+## Forward arguments to another program
+
+Use `passthrough: true` on a final `Array(String)` argument when writing a
+wrapper. Faceplate parses wrapper options until the **first value of that
+array**, then preserves every remaining word, including `--help` and `--`.
+
+```crystal
+require "faceplate"
+
+class Remote < Faceplate::Command
+  argument host : String
+  flag trace
+  argument args : Array(String), passthrough: true
+end
+
+plan = Remote.parse(%w[server --trace git log --help -- file])
+puts plan.trace?
+p plan.args
+```
+
+This prints `true` and `["git", "log", "--help", "--", "file"]`. The host
+alone doesn't start forwarding. Unknown options before `git` still fail.
+To forward a flag as the first value, use `server -- --trace`: Faceplate
+consumes the separator and puts `--trace` in `args`. [Completion](completions.md)
+stops suggesting wrapper options at the same boundary.
+
 ## Set names and help text
 
 Use keywords such as `short: "t"` or setters like `short "t"` in a field

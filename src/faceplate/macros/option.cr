@@ -113,7 +113,7 @@ module Faceplate
         FACEPLATE_FIELD_NAMES << name
 
         allowed = %w[description value_name default_desc hidden]
-        allowed += %w[short long aliases env env_split negation accumulate requires] if is_option
+        allowed += is_option ? %w[short long aliases env env_split negation accumulate requires] : %w[passthrough]
         kwargs = opts.keys
         kwargs.each do |k|
           raise "unknown kwarg `#{k.id}:` on #{__fp_kind.id} `#{field_name}` (valid: #{allowed.join(", ").id})" unless allowed.includes?(k.stringify)
@@ -156,6 +156,11 @@ module Faceplate
         multi = is_array || is_hash
         is_required = !has_default && !resolved.nilable? && !multi
         is_switch = is_option && resolved == ::Bool
+        passthrough = opts.has_key?(:passthrough) ? opts[:passthrough] : false
+        if opts.has_key?(:passthrough)
+          raise "`passthrough:` on #{ref.id} expects a Bool literal (`true` or `false`)" unless passthrough.is_a?(BoolLiteral)
+          raise "`passthrough:` requires a final `Array(String)` argument; got `#{field_type}` on `#{field_name}`" unless resolved == ::Array(::String)
+        end
         raise "Hash positional arguments are not supported; use Array(T) for variadic positionals" if !is_option && is_hash
         if multi && resolved.nilable?
           empty = is_array ? "[] of #{base.type_vars.first}" : "{} of #{base.type_vars.first} => #{base.type_vars.last}"
@@ -317,6 +322,7 @@ module Faceplate
           choices: {{ enum_choices }},
           key_choices: {{ key_choices }},
           dynamic_completion: {{ completion != nil }},
+          passthrough: {{ passthrough }},
           {% if is_option %}
             switch: {{ is_switch }},
             negation: {{ opts[:negation] }},

@@ -115,6 +115,7 @@ examples of declarations inside a command:
 |---|---|---|
 | `argument file : Path` | `config.yml` | A required `Path` |
 | `argument files : Array(Path)` | `a.txt b.txt` | Zero or more paths |
+| `argument args : Array(String), passthrough: true` | `grep -f pats.txt` | `["grep", "-f", "pats.txt"]` |
 | `option port : UInt16` | `--port 8080` | A required number |
 | `option port : UInt16 = 8080` | `--port=9000` | `8080` if omitted |
 | `option token : String?` | `--token abc` | `nil` if omitted |
@@ -127,7 +128,8 @@ examples of declarations inside a command:
 Faceplate also parses enums, floats, `URI`, RFC 3339 timestamps, durations
 like `1h30m`, and [your own types](docs/arguments.md#reject-invalid-custom-values).
 For a repeated option, a scalar keeps the last value and an array collects
-all values. Put a variadic positional last.
+all values. Put a variadic positional last. In a [wrapper](docs/arguments.md#forward-arguments-to-another-program),
+`passthrough: true` preserves flags and separators after the first forwarded word.
 
 ## Validation and errors
 
