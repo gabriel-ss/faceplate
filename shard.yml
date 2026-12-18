@@ -1,5 +1,5 @@
 name: faceplate
-version: 0.1.0
+version: 0.1.1
 description: |
   Type-safe, batteries-included CLI library for Crystal.
   Class-per-command, macro DSL, annotation-driven schema, stdlib-only.
