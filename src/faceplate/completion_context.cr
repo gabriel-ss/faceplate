@@ -1,3 +1,4 @@
+require "./environment"
 require "./parser/lexer"
 
 module Faceplate
@@ -5,7 +6,7 @@ module Faceplate
     getter schema : Schema
     @lexed : Parser::Lexer::Result?
 
-    def initialize(lexed : Parser::Lexer::Result, @argv : Array(String), @env : Hash(String, String))
+    def initialize(lexed : Parser::Lexer::Result, @argv : Array(String), @env : Environment)
       @schema = lexed.leaf.schema
       @lexed = lexed
     end
@@ -24,7 +25,7 @@ module Faceplate
     end
 
     def env : Hash(String, String)
-      @env.dup
+      Faceplate.copy_environment(@env)
     end
 
     def command_path : Array(String)

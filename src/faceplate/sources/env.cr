@@ -2,12 +2,12 @@ require "./source"
 require "../command"
 
 module Faceplate::Sources
-  def self.apply_env(instance : Command, env : Hash(String, String), *, recovering = false) : Nil
+  def self.apply_env(instance : Command, env : Environment, *, recovering = false) : Nil
     first_error = nil
     instance.class.schema.each_field do |field|
       next unless variable = field.env
-      next unless raw = env[variable]?
       next if instance.source_of(field.name).argv?
+      next unless raw = env[variable]?
       label = "env `#{variable}`"
       begin
         each_env_value(raw, field.env_split) do |value|

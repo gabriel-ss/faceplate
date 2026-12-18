@@ -14,7 +14,7 @@ module Faceplate
     def run(
       app : ::Faceplate::Command.class,
       argv : Array(String) = [] of String,
-      env : Hash(String, String) = {} of String => String,
+      env : Environment = {} of String => String,
       stdin : IO = IO::Memory.new,
       program_name : String? = nil,
     ) : Result

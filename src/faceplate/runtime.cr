@@ -11,7 +11,7 @@ module Faceplate
   module Runtime
     extend self
 
-    def populate(instance : Command, dispatch : Parser::DispatchResult, env : Hash(String, String), *, for_execution = false) : Array(ActionInfo)
+    def populate(instance : Command, dispatch : Parser::DispatchResult, env : Environment, *, for_execution = false) : Array(ActionInfo)
       matcher = Parser::Matcher.new(instance, dispatch)
       begin
         matcher.match
@@ -34,7 +34,7 @@ module Faceplate
     def run(
       app : Command.class,
       argv : Array(String) = ARGV.dup,
-      env : Hash(String, String) = ENV.to_h,
+      env : Environment = ENV,
       stdin : IO = STDIN,
       stdout : IO = STDOUT,
       stderr : IO = STDERR,
@@ -81,7 +81,7 @@ module Faceplate
       end
     end
 
-    private def scan_early(dispatch : Parser::DispatchResult, argv : Array(String), env : Hash(String, String),
+    private def scan_early(dispatch : Parser::DispatchResult, argv : Array(String), env : Environment,
                            stdin : IO, stdout : IO, stderr : IO, *, partial = false) : Nil
       matcher = Parser::Matcher.new(nil, dispatch)
       begin
@@ -104,7 +104,7 @@ module Faceplate
       end
     end
 
-    private def execute(instance : Command, dispatch : Parser::DispatchResult, env : Hash(String, String)) : Int32
+    private def execute(instance : Command, dispatch : Parser::DispatchResult, env : Environment) : Int32
       called = false
       preserve = true
       begin
@@ -131,7 +131,7 @@ module Faceplate
       end
     end
 
-    private def print_error(stderr : IO, env : Hash(String, String), message : String) : Nil
+    private def print_error(stderr : IO, env : Environment, message : String) : Nil
       prefix = Style.render("error:", on: stderr, codes: %w[31 1], env: env)
       stderr.puts "#{prefix} #{Text.flatten_controls(message)}"
     rescue IO::Error
@@ -146,7 +146,7 @@ module Faceplate
       signal.code
     end
 
-    private def render_uncaught_exception(err : Exception, stderr : IO, env : Hash(String, String)) : Int32
+    private def render_uncaught_exception(err : Exception, stderr : IO, env : Environment) : Int32
       print_error(stderr, env, err.message.presence || err.class.name)
       stderr.puts err.inspect_with_backtrace unless env["FACEPLATE_BACKTRACE"]?.to_s.empty?
       1
@@ -189,7 +189,7 @@ module Faceplate
     end
 
     private def render(dispatch : Parser::DispatchResult, signal : Sentinel,
-                       stdout : IO, stderr : IO, env : Hash(String, String)) : Int32
+                       stdout : IO, stderr : IO, env : Environment) : Int32
       implicit = signal.is_a?(ShowHelp) && signal.implicit?
       target = implicit ? stderr : stdout
       Style.configure_for(target, env) if signal.is_a?(ShowHelp)
@@ -210,7 +210,7 @@ module Faceplate
   end
 
   abstract class Command
-    def self.parse(argv : Array(String) = ARGV, env : Hash(String, String) = ENV.to_h)
+    def self.parse(argv : Array(String) = ARGV, env : Environment = ENV)
       dispatch = ::Faceplate::Parser::Dispatcher.new(self, argv).resolve
       instance = {% if ([@type] + @type.ancestors).any? { |ancestor| ancestor < ::Faceplate::Command && !ancestor.constant("FACEPLATE_SUBCOMMANDS").empty? } %}
                    dispatch.leaf.new
@@ -227,7 +227,7 @@ module Faceplate
 
     def self.run(
       argv : Array(String) = ARGV.dup,
-      env : Hash(String, String) = ENV.to_h,
+      env : Environment = ENV,
       stdin : IO = STDIN,
       stdout : IO = STDOUT,
       stderr : IO = STDERR,

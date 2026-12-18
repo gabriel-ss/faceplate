@@ -1,3 +1,5 @@
+require "./environment"
+
 module Faceplate
   struct ActionContext
     getter schema : Schema
@@ -7,7 +9,7 @@ module Faceplate
     getter stderr : IO
 
     def initialize(@schema : Schema, @command_path : Array(String), @argv : Array(String),
-                   @env : Hash(String, String), @stdin : IO, @stdout : IO, @stderr : IO, @version : String?)
+                   @env : Environment, @stdin : IO, @stdout : IO, @stderr : IO, @version : String?)
     end
 
     def command_path : Array(String)
@@ -19,7 +21,7 @@ module Faceplate
     end
 
     def env : Hash(String, String)
-      @env.dup
+      Faceplate.copy_environment(@env)
     end
   end
 end

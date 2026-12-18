@@ -8,13 +8,13 @@ module Faceplate
 
     FILE_COMPLETION_STATUS = 100
 
-    private record Request, lexed : Parser::Lexer::Result, argv : Array(String), env : Hash(String, String) do
+    private record Request, lexed : Parser::Lexer::Result, argv : Array(String), env : Environment do
       def context : CompletionContext
         CompletionContext.new(lexed, argv, env)
       end
     end
 
-    def handle(app : Command.class, args : Array(String), stdout : IO, env : Hash(String, String) = ENV.to_h, program_name : String? = nil) : Int32
+    def handle(app : Command.class, args : Array(String), stdout : IO, env : Environment = ENV, program_name : String? = nil) : Int32
       return 0 unless args.first? == "--" && args.size > 1
       current = args.last
       prior = args[1...-1]

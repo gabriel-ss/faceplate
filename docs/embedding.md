@@ -12,8 +12,14 @@ process exits.
 
 In every case, pass only the arguments that follow the program name. Pass
 `%w[publish api]`, not `%w[ship publish api]`. If omitted, `argv` and `env`
-come from the process's `ARGV` and `ENV`. Passing `env:` replaces the lookup
-environment for field bindings; it doesn't change Crystal's global `ENV`.
+come from the process's `ARGV` and `ENV`. Faceplate looks up variables as
+needed. Pass `env: ENV.to_h` to take a snapshot instead, or supply a
+`Hash(String, String)` to replace the process environment for this invocation.
+Missing keys in that hash never fall back to `ENV`.
+
+Early actions and completion callbacks get a fresh copy when they read
+`ctx.env`. Changing it does not affect the process or the caller's hash.
+`TestRunner` still uses an empty environment unless you pass `env:`.
 
 ## Get typed input without running the CLI
 

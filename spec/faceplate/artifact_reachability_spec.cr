@@ -4,7 +4,7 @@ private def reachable_artifacts(snippet : String)
   source = <<-CRYSTAL
     require "./src/faceplate"
     module Faceplate::CompletionEngine
-      def handle(app : Command.class, args : Array(String), stdout : IO, env : Hash(String, String) = ENV.to_h, program_name : String? = nil) : Int32
+      def handle(app : Command.class, args : Array(String), stdout : IO, env : Environment = ENV, program_name : String? = nil) : Int32
         {% puts "reachable:protocol" %}
         previous_def
       end
