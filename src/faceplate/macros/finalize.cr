@@ -158,16 +158,9 @@ module Faceplate
           end
         end
 
-        unless @type.abstract? || has_own_call
-          commands = chain.select { |a| a < ::Faceplate::Command }
-          if commands.any? { |a| !a.constant("FACEPLATE_SUBCOMMANDS").empty? }
-            fields = commands.reduce([] of ::String) do |names, a|
-              names + (a.constant("FACEPLATE_FIELD_NAMES") - a.constant("FACEPLATE_BUILTIN_FIELD_KINDS").keys)
-            end
-            unreachable = fields + FACEPLATE_MERGED_ACTION_NAMES
-            unless unreachable.empty?
-              raise "`#{@type}` is a pure router and cannot process #{unreachable.join(", ").id}. Add `def call`, move them into subcommands, or use an abstract shared base whose concrete subclasses define `call`."
-            end
+        unless @type.abstract? || has_own_call || FACEPLATE_MERGED_ACTION_NAMES.empty?
+          if chain.any? { |a| a < ::Faceplate::Command && !a.constant("FACEPLATE_SUBCOMMANDS").empty? }
+            raise "`#{@type}` is a pure router and cannot run regular actions. Use `early: true`, add `def call`, or put them on an abstract shared base whose concrete subclasses define `call`."
           end
         end
       %}

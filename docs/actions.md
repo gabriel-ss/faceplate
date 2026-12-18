@@ -86,7 +86,7 @@ is set. To change the switches without changing the output:
 To replace a default, match **both** its action name and long flag as above.
 Supply the short form yourself to keep it. If you reuse the name with a
 different flag, disable the original first. Replacing `--help` does not change
-the `help` verb or implicit help on a bare router (stderr, exit 2). Change the
+the `help` verb or [help on a bare router](commands.md#decide-what-runs-without-a-verb). Change the
 [help template](help.md) to affect all three.
 
 ## Predict which action wins

@@ -2405,8 +2405,8 @@ describe "compile-time errors" do
   end
 
   describe "pure router and interpolation guards" do
-    it "rejects pure router that inherits subcommands and declares a field" do
-      assert_compile_error <<-SNIPPET, "is a pure router"
+    it "allows a router with inherited subcommands to declare fields" do
+      assert_compiles <<-SNIPPET
           class Sub < Faceplate::Command
             def call : Int32?; 0; end
           end
@@ -2419,8 +2419,8 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects pure router that inherits fields and declares a subcommand, suggesting abstract" do
-      assert_compile_error <<-SNIPPET, "shared base whose concrete subclasses"
+    it "allows a router to inherit shared fields" do
+      assert_compiles <<-SNIPPET
           class Sub < Faceplate::Command
             def call : Int32?; 0; end
           end
@@ -2512,8 +2512,8 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects non-builtin field on a pure router" do
-      assert_compile_error <<-SNIPPET, "is a pure router"
+    it "allows a non-builtin field on a pure router" do
+      assert_compiles <<-SNIPPET
           class X < Faceplate::Command
             option port : Int32 = 8080
             class Sub < Faceplate::Command

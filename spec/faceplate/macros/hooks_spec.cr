@@ -434,8 +434,9 @@ describe "hook macros" do
     it "does not fire hooks when bare router invocation renders help" do
       HooksSpec::RouterWithHooks.log = [] of String
       result = Faceplate::TestRunner.run(HooksSpec::RouterWithHooks, [] of String)
-      result.exit_code.should eq 2
-      result.stderr.should contain "Usage:"
+      result.exit_code.should eq 0
+      result.stdout.should contain "Usage:"
+      result.stderr.should be_empty
       HooksSpec::RouterWithHooks.log.should be_empty
     end
 

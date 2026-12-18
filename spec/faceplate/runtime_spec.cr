@@ -123,6 +123,34 @@ module RuntimeBehaviorSpec
     subcommand RouterChild, as: "child"
   end
 
+  class StrictRouter < PureRouter
+    require_subcommand
+  end
+
+  abstract class SharedOptions < Faceplate::Command
+    flag verbose, short: "v"
+    option port : UInt16, env: "PORT"
+  end
+
+  class SharedLeaf < SharedOptions
+    def call : Int32?
+      stdout.puts "#{verbose?}:#{port}"
+      0
+    end
+  end
+
+  class SharedMiddle < SharedOptions
+    subcommand SharedLeaf, as: "serve"
+  end
+
+  class SharedRoot < SharedOptions
+    subcommand SharedMiddle, as: "db"
+
+    def initialize
+      raise "routers should not be constructed for help"
+    end
+  end
+
   module ModuleCall
     def call : Int32?
       stdout.puts "module-call ran"
@@ -826,8 +854,43 @@ describe Faceplate::Runtime do
       result.stdout.should_not contain "Usage"
     end
 
-    it "renders help to stderr and exits 2 on bare pure-router invocation" do
-      result = Faceplate::TestRunner.run(RuntimeBehaviorSpec::PureRouter, [] of String)
+    it "shows help successfully on an omitted verb by default" do
+      result = Faceplate::TestRunner.run(RuntimeBehaviorSpec::PureRouter)
+      result.exit_code.should eq 0
+      result.stdout.should contain "Usage"
+      result.stdout.should contain "child"
+      result.stderr.should be_empty
+    end
+
+    it "accepts shared options on every router and applies them to the leaf" do
+      app = RuntimeBehaviorSpec::SharedRoot
+      result = Faceplate::TestRunner.run(app, %w[-v db --port 8080 serve])
+      result.exit_code.should eq 0
+      result.stdout.should eq "true:8080\n"
+      result = Faceplate::TestRunner.run(app, %w[db serve --verbose], env: {"PORT" => "443"})
+      result.stdout.should eq "true:443\n"
+      Faceplate::TestRunner.run(app, %w[db serve]).exit_code.should eq 2
+    end
+
+    it "does not construct a router or require its options to render help" do
+      app = RuntimeBehaviorSpec::SharedRoot
+      [([] of String), %w[-v db]].each do |argv|
+        result = Faceplate::TestRunner.run(app, argv, env: {"PORT" => "bad"})
+        result.exit_code.should eq 0
+        result.stdout.should contain "--port"
+        result.stderr.should be_empty
+      end
+    end
+
+    it "keeps explicit help successful and invalid verbs erroneous in strict mode" do
+      app = RuntimeBehaviorSpec::StrictRouter
+      Faceplate::TestRunner.run(app, %w[--help]).exit_code.should eq 0
+      Faceplate::TestRunner.run(app, %w[child]).stdout.should eq "child\n"
+      Faceplate::TestRunner.run(app, %w[missing]).exit_code.should eq 2
+    end
+
+    it "renders help to stderr and exits 2 when the router requires a verb" do
+      result = Faceplate::TestRunner.run(RuntimeBehaviorSpec::StrictRouter, [] of String)
       result.exit_code.should eq 2
       result.stderr.should contain "Usage"
       result.stderr.should contain "child"
@@ -840,7 +903,7 @@ describe Faceplate::Runtime do
         forced_tty = RuntimeBehaviorSpec::ForcedTtyIO.new(devnull.fd, close_on_finalize: false)
         stderr = IO::Memory.new
         code = Faceplate::Runtime.run(
-          RuntimeBehaviorSpec::PureRouter,
+          RuntimeBehaviorSpec::StrictRouter,
           argv: [] of String,
           env: {} of String => String,
           stdin: IO::Memory.new,
@@ -887,10 +950,10 @@ describe Faceplate::Runtime do
       result.stderr.should contain "unexpected positional"
     end
 
-    it "still renders pure-router help (to stderr, exit 2) on bare invocation after positional checks" do
+    it "still renders pure-router help on bare invocation after positional checks" do
       result = Faceplate::TestRunner.run(RuntimeBehaviorSpec::PureRouterPositionalError, [] of String)
-      result.exit_code.should eq 2
-      result.stderr.should contain "Usage"
+      result.exit_code.should eq 0
+      result.stdout.should contain "Usage"
     end
 
     it "runs a zero-arg-callable method with default arguments" do
@@ -900,9 +963,9 @@ describe Faceplate::Runtime do
 
     it "does not treat a block-required call overload as a runnable call" do
       result = Faceplate::TestRunner.run(RuntimeBehaviorSpec::BlockCallRouter, [] of String)
-      result.exit_code.should eq 2
-      result.stderr.should contain "Usage"
-      result.stderr.should contain "sub"
+      result.exit_code.should eq 0
+      result.stdout.should contain "Usage"
+      result.stdout.should contain "sub"
     end
   end
 

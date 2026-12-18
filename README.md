@@ -151,7 +151,9 @@ covers all four group rules and what counts as set.
 
 Keep `Publish` unchanged. Replace **`src/ship.cr`** with the following to
 add `ship release publish` and `ship release rollback`. The two classes
-without `call` route to a child and show help when no verb is given.
+without `call` route to a child. With no verb they print help and exit 0.
+Use [`require_subcommand`](docs/commands.md#decide-what-runs-without-a-verb)
+if omitting the verb should instead fail with status 2.
 
 ```crystal
 require "./publish"

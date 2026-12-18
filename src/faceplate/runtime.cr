@@ -95,7 +95,7 @@ module Faceplate
       return if partial
       matcher.artifacts.check(schema, matcher.positionals_seen, matcher.first_positional)
       if matcher.positionals_seen == 0 && schema.has_subcommands? && !schema.has_own_call?
-        raise ShowHelp.new(implicit: true)
+        raise ShowHelp.new(implicit: dispatch.leaf.__faceplate_requires_subcommand?)
       end
     end
 

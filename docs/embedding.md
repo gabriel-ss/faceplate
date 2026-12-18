@@ -108,8 +108,8 @@ artifacts. It defaults to the invoked binary's basename, not the class name.
 | Outcome | Status | Output |
 |---|---:|---|
 | `call` returns `nil` or `0` | 0 | Whatever the handler wrote |
-| Explicit help, version or successful generation | 0 | stdout |
-| Bad input, including a missing verb on a pure router | 2 | Diagnostic or usage on stderr |
+| Help (including a bare router by default), version or successful generation | 0 | stdout |
+| Bad input or a missing verb with `require_subcommand` | 2 | Diagnostic or usage on stderr |
 | Unhandled exception | 1 | Message on stderr |
 | `call` returns another integer or raises `Faceplate::Exit` | Chosen code | An optional `Exit` message goes to stderr |
 

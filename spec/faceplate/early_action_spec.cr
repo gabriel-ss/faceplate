@@ -111,7 +111,7 @@ describe "early actions" do
     version.builtin?.should be_true
     Faceplate::TestRunner.run(app, ["--help"]).stdout.should eq "serve\n"
     Faceplate::TestRunner.run(app, ["--version"]).stdout.should eq "1.2.3\n"
-    Faceplate::TestRunner.run(app).stderr.should contain "Usage:"
+    Faceplate::TestRunner.run(app).stdout.should contain "Usage:"
   end
 
   it "resolves aliases and passes injected IO, environment and the leaf schema before initialization" do

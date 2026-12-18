@@ -127,8 +127,8 @@ set, the header omits the version and `--version` prints `unknown`.
 ## Control terminal color
 
 Faceplate enables color only when the destination is a TTY and `NO_COLOR` is
-unset or empty. It checks stdout for explicit help and stderr for implicit
-router help. The default banner renderer strips ANSI sequences when color is
+unset or empty. It checks stdout for normal help and stderr when a router
+requires a missing subcommand. The default banner renderer strips ANSI sequences when color is
 off, including when output is piped or [captured in tests](testing.md). Keep
 ANSI styling in the banner, not in ordinary prose.
 

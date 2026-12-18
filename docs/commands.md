@@ -66,9 +66,11 @@ named groups in order of first appearance. This changes neither dispatch nor
 ## Decide what runs without a verb
 
 `Ship` above is a **pure router**: it registers children but has no `call`.
-Invoking `ship` alone prints implicit help to stderr and exits 2. Explicit
-`ship --help` prints to stdout and exits 0. `Ship.parse` without a verb
-raises `Faceplate::ParseError` instead of showing help.
+Invoking `ship` alone prints help to stdout and exits 0, just like `ship --help`.
+Add `require_subcommand` inside the router if an omitted verb should print help
+to stderr and exit 2 instead. Explicit help still succeeds. An unknown verb
+always produces an error, and `Ship.parse` without a verb raises
+`Faceplate::ParseError` rather than printing help.
 
 Define a zero-argument `call` if the parent should also do something on its
 own. A command with children can have options but not positional arguments.
@@ -137,10 +139,6 @@ end
 class Ship < Faceplate::Command
   include PreviewOutput
   subcommand Publish
-
-  def call : Int32?
-    raise Faceplate::ShowHelp.new
-  end
 end
 
 Ship.run
@@ -178,10 +176,6 @@ end
 
 abstract class PreviewCommand < Faceplate::Command
   flag verbose, short: "v"
-
-  def call : Int32?
-    raise Faceplate::ShowHelp.new
-  end
 end
 
 class Publish < PreviewCommand
@@ -209,12 +203,10 @@ Ship.run
 Try `ship services -v publish payments --target prod`. The shared flag also
 works before `services` or after `publish`.
 
-**Why put `call` on the base?** Pure routers show help before normal field
-population, so Faceplate rejects non-builtin fields and regular
-[actions](actions.md) on them at compile time. That includes inherited fields
-on intermediate routers like `Services`. Give each such router a `call`, or
-inherit one as above. Raising `Faceplate::ShowHelp.new` displays help with
-`[OPTIONS]` in usage and exits 0 when no child is selected.
+Neither `Ship` nor `Services` needs a `call` just to share `-v`. Without a
+verb, a router displays help before construction, environment lookup or
+validation. Use an [early action](actions.md) for a flag that needs to run
+on the router itself. Regular actions need a command with a handler.
 
 [Back to the README](../README.md) · [Arguments and options](arguments.md) ·
 [Test a command tree](testing.md)

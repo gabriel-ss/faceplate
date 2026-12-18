@@ -69,6 +69,16 @@ module Faceplate
       {% FACEPLATE_BUILTINS_DISABLED << true %}
     end
 
+    macro require_subcommand
+      def self.__faceplate_requires_subcommand? : ::Bool
+        true
+      end
+    end
+
+    def self.__faceplate_requires_subcommand? : Bool
+      false
+    end
+
     def self.schema : ::Faceplate::Schema
       @@_schema_cache ||= begin
         computed = {% begin %}
