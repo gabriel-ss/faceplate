@@ -5,6 +5,12 @@ One script covers the whole [command tree](commands.md). The shell asks the
 binary for suggestions as you type, so changing the list of services doesn't
 require regenerating the script.
 
+`builtin_completion` or a custom `completion` callback automatically includes
+support for the shell's `__faceplate_complete` requests in the executable.
+If you generate scripts separately and only need static suggestions, put
+`completion_protocol` in the root command to handle requests without adding
+a script generator.
+
 ## Suggest services and environments
 
 Save this as `ship.cr`. The enum supplies `staging` and `prod` automatically.

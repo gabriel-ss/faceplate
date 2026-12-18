@@ -69,6 +69,12 @@ module Faceplate
       {% FACEPLATE_BUILTINS_DISABLED << true %}
     end
 
+    macro completion_protocol
+      {% unless @type.has_constant?("FACEPLATE_COMPLETION_PROTOCOL") %}
+        FACEPLATE_COMPLETION_PROTOCOL = true
+      {% end %}
+    end
+
     macro require_subcommand
       def self.__faceplate_requires_subcommand? : ::Bool
         true

@@ -436,6 +436,8 @@ module Faceplate
         end
       {% end %}
       {% if completion %}
+        completion_protocol
+
         {% partial = completion.args.empty? ? "current".id : completion.args.first.id %}
         def self.__faceplate_complete_{{ field_name }}(current %partial : ::String, ctx %context : ::Faceplate::CompletionContext) : ::Array(::String)
           {% unless partial == "_" %}

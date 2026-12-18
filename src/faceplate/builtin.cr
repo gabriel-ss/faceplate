@@ -5,6 +5,7 @@ require "./macros/option"
 require "./macros/subcommand"
 require "./macros/action"
 require "./macros/builtins"
+require "./macros/artifacts"
 require "./macros/finalize"
 
 module Faceplate
@@ -37,7 +38,7 @@ module Faceplate
       end
 
       def call : Int32?
-        raise ::Faceplate::EmitArtifact.new(::Faceplate::EmitArtifact::Kind::Completion, shell)
+        raise ::Faceplate::EmitArtifact.builtin(:completion, shell)
       end
     end
 
@@ -46,7 +47,7 @@ module Faceplate
       description "Generate man page (roff)"
 
       def call : Int32?
-        raise ::Faceplate::EmitArtifact.new(::Faceplate::EmitArtifact::Kind::Man)
+        raise ::Faceplate::EmitArtifact.builtin(:man)
       end
     end
 
@@ -55,7 +56,7 @@ module Faceplate
       description "Generate Markdown documentation"
 
       def call : Int32?
-        raise ::Faceplate::EmitArtifact.new(::Faceplate::EmitArtifact::Kind::Markdown)
+        raise ::Faceplate::EmitArtifact.builtin(:markdown)
       end
     end
   end

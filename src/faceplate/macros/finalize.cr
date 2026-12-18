@@ -82,6 +82,9 @@ module Faceplate
         {% end %}
         {% if emit_sub %}
           {% FACEPLATE_BUILTIN_SUBS_EMITTED << kind %}
+          {% if kind == :completion %}
+            completion_protocol
+          {% end %}
           subcommand {{ info[:command].id }}, as: {{ cfg[:subcommand] }}
         {% end %}
       {% end %}

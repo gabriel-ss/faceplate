@@ -69,6 +69,19 @@ Both formats use the command schema, including descriptions, visible fields,
 examples and the epilog. [Terminal help](help.md) banners and custom help
 formatters don't change these files.
 
+## What gets compiled into the binary?
+
+The built-in flags and subcommands only pull in the renderers you enable.
+For example, `builtin_man` alone does not include the Markdown renderer or
+shell scripts. This choice applies to the whole executable, including nested
+commands and inherited declarations. Calling a generator directly also includes
+that generator. Creating `Faceplate::EmitArtifact` yourself with a runtime
+kind can pull in every renderer.
+
+The [live completion protocol](completions.md) is separate from script generation.
+Declare `completion_protocol` if you distribute scripts separately and need
+suggestions without a `--generate-completion` flag.
+
 ## Change the flags or add a subcommand
 
 On the abstract base, replace `builtin_docs` with

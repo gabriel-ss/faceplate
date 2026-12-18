@@ -56,6 +56,7 @@ module EarlyActionSpec
   end
 
   class Worker < Base
+    completion_protocol
     description "Work on a task"
     version "2.0"
     class_property events = [] of String

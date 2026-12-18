@@ -5,9 +5,7 @@ require "./style"
 require "./sources/env"
 require "./builtin"
 require "./completion_engine"
-require "./generators/completion"
-require "./generators/docs"
-require "./generators/man"
+require "./macros/artifacts"
 
 module Faceplate
   module Runtime
@@ -44,7 +42,11 @@ module Faceplate
     ) : Int32
       display_name = Text.scrub_command_name(program_name || File.basename(PROGRAM_NAME))
       if argv.first? == "__faceplate_complete" && argv[1]? == "--"
-        return CompletionEngine.handle(app, argv[1..], stdout, env, program_name: display_name)
+        {% if ::Faceplate::Command.all_subclasses.any? { |cmd| cmd != ::Faceplate::Builtin::CompletionCommand && cmd.has_constant?("FACEPLATE_COMPLETION_PROTOCOL") } %}
+          return CompletionEngine.handle(app, argv[1..], stdout, env, program_name: display_name)
+        {% else %}
+          return 0
+        {% end %}
       end
 
       previous_colorize = Colorize.enabled?
@@ -180,7 +182,7 @@ module Faceplate
       when ShowVersion
         target.puts(version || "unknown")
       when EmitArtifact
-        target.puts generate(path.last, names, version, signal)
+        target.puts signal.render(path.last, names, version)
       else
         raise signal
       end
@@ -196,18 +198,6 @@ module Faceplate
       render_uncaught_exception(err, stderr, env)
     rescue err
       render_uncaught_exception(err, stderr, env)
-    end
-
-    private def generate(command : Command.class, names : Array(String), version : String?, signal : EmitArtifact) : String
-      case signal.kind
-      in .completion?
-        shell = signal.argument.presence || raise ParseError.new("completion requires a shell argument (bash, zsh, fish)")
-        Generators::Completion.generate(shell, command, command_name: names.first)
-      in .man?
-        Generators::Man.render(command, command_name: names.join(' '), version: version)
-      in .markdown?
-        Generators::Docs.render(command, command_name: names.join(' '), version: version)
-      end
     end
   end
 

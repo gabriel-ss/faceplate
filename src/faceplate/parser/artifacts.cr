@@ -25,11 +25,11 @@ module Faceplate::Parser
       schema.each_field do |field|
         case field.builtin_kind
         when FieldInfo::BuiltinKind::Completion
-          raise EmitArtifact.new(:completion, @shell) if @shell
+          raise EmitArtifact.builtin(:completion, @shell) if @shell
         when FieldInfo::BuiltinKind::Man
-          raise EmitArtifact.new(:man) if @man
+          raise EmitArtifact.builtin(:man) if @man
         when FieldInfo::BuiltinKind::Docs
-          raise EmitArtifact.new(:markdown) if @docs
+          raise EmitArtifact.builtin(:markdown) if @docs
         end
       end
     end
