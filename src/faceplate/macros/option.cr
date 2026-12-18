@@ -132,7 +132,11 @@ module Faceplate
               raise "`#{setter.id}` declared more than once in block for #{ref.id}" if opts.has_key?(setter)
               raise "`#{setter.id}` on #{ref.id} requires a block argument" if expr.block.is_a?(Nop)
               raise "`#{setter.id}` on #{ref.id} takes no positional arguments" unless expr.args.empty?
-              raise "`#{setter.id}` block for #{ref.id} expects exactly 1 argument or an implicit binding; got #{expr.block.args.size}" if expr.block.args.size > 1
+              if setter == "completion"
+                raise "`completion` block for #{ref.id} expects at most 2 arguments (current, context); got #{expr.block.args.size}" if expr.block.args.size > 2
+              elsif expr.block.args.size > 1
+                raise "`validate` block for #{ref.id} expects exactly 1 argument or an implicit binding; got #{expr.block.args.size}"
+              end
               opts[setter] = expr.block
             else
               raise "setter `#{setter.id}` on #{ref.id} takes exactly one argument" unless expr.args.size == 1
@@ -433,7 +437,13 @@ module Faceplate
       {% end %}
       {% if completion %}
         {% partial = completion.args.empty? ? "current".id : completion.args.first.id %}
-        def self.__faceplate_complete_{{ field_name }}({{ partial == "_" ? "_partial".id : partial }} : ::String) : ::Array(::String)
+        def self.__faceplate_complete_{{ field_name }}(current %partial : ::String, ctx %context : ::Faceplate::CompletionContext) : ::Array(::String)
+          {% unless partial == "_" %}
+            {{ partial }} = %partial
+          {% end %}
+          {% if completion.args.size == 2 && completion.args.last.id != "_" %}
+            {{ completion.args.last.id }} = %context
+          {% end %}
           {{ completion.body }}
         end
       {% end %}

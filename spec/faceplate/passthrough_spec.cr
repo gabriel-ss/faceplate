@@ -15,7 +15,11 @@ module PassthroughSpec
   class Remote < Faceplate::Command
     argument host : String
     flag trace, short: "t"
-    argument args : Array(String), passthrough: true
+    argument args : Array(String), passthrough: true do
+      completion do |current, ctx|
+        ["#{ctx.positionals.join('|')}|#{current}"]
+      end
+    end
 
     def call : Int32?
       stdout.puts args.join('|')
@@ -86,6 +90,10 @@ describe "passthrough arguments" do
     app = PassthroughSpec::Root
     Faceplate::TestRunner.run(app, %w[__faceplate_complete -- r host --]).stdout.should contain "--trace"
     Faceplate::TestRunner.run(app, %w[__faceplate_complete -- wrap tool --]).stdout.should be_empty
+    result = Faceplate::TestRunner.run(app, %w[__faceplate_complete -- r host tool -- --help --tr])
+    result.stdout.lines.should eq ["host|tool|--|--help|--tr"]
+    result = Faceplate::TestRunner.run(app, %w[__faceplate_complete -- r host -- --tr])
+    result.stdout.lines.should eq ["host|--tr"]
   end
 
   it "does not change ordinary variadic arguments" do

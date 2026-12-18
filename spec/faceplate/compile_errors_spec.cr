@@ -2967,11 +2967,11 @@ describe "compile-time errors" do
         SNIPPET
     end
 
-    it "rejects completion block with extra args" do
-      assert_compile_error <<-SNIPPET, "expects exactly 1 argument"
+    it "rejects completion block with more than two arguments" do
+      assert_compile_error <<-SNIPPET, "expects at most 2 arguments"
           class X < Faceplate::Command
             option foo : String? do
-              completion { |cur, junk| [] of String }
+              completion { |cur, ctx, junk| [] of String }
             end
             def call : Int32?; 0; end
           end

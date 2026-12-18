@@ -1,4 +1,5 @@
 require "./parser/lexer"
+require "./completion_context"
 require "./builtin"
 
 module Faceplate
@@ -7,21 +8,28 @@ module Faceplate
 
     FILE_COMPLETION_STATUS = 100
 
-    def handle(app : Command.class, args : Array(String), stdout : IO, env : Hash(String, String) = ENV.to_h) : Int32
+    private record Request, lexed : Parser::Lexer::Result, argv : Array(String), env : Hash(String, String) do
+      def context : CompletionContext
+        CompletionContext.new(lexed, argv, env)
+      end
+    end
+
+    def handle(app : Command.class, args : Array(String), stdout : IO, env : Hash(String, String) = ENV.to_h, program_name : String? = nil) : Int32
       return 0 unless args.first? == "--" && args.size > 1
       current = args.last
       prior = args[1...-1]
-      lexed = Parser::Lexer.lex(app, prior)
+      lexed = Parser::Lexer.lex(app, prior, program_name)
       klass = lexed.leaf
+      request = Request.new(lexed, prior, env)
 
       if (binding = lexed.pending_value) && (field = binding.field)
-        return emit_value_candidates(binding.owner, field, current, "", stdout)
+        return emit_value_candidates(request, field, current, "", stdout)
       end
 
       consumed = lexed.positionals_seen
       unless lexed.end_of_opts
         if current == "-" || Parser::Lexer.option_like?(current, klass)
-          return complete_option(klass, current, stdout)
+          return complete_option(request, current, stdout)
         end
         emit_subcommand_names(klass, stdout) if consumed == 0
       end
@@ -37,7 +45,7 @@ module Faceplate
       else
         klass.schema.arguments.each_with_index do |argument, index|
           next unless index == consumed || argument.multi?
-          return emit_value_candidates(klass, argument, current, "", stdout)
+          return emit_value_candidates(request, argument, current, "", stdout)
         end
       end
       0
@@ -46,13 +54,14 @@ module Faceplate
       0
     end
 
-    private def complete_option(klass : Command.class, current : String, stdout : IO) : Int32
+    private def complete_option(request : Request, current : String, stdout : IO) : Int32
+      klass = request.lexed.leaf
       if current.starts_with?("--")
         name, separator, partial = current[2..].partition('=')
         unless separator.empty?
           field = klass.schema.find_by_long(name)
           return 0 unless field && !field.accumulate?
-          return emit_value_candidates(klass, field, partial, "--#{name}=", stdout)
+          return emit_value_candidates(request, field, partial, "--#{name}=", stdout)
         end
       elsif current != "-"
         token = Parser::Lexer.classify_short(current, 0, klass)
@@ -60,7 +69,7 @@ module Faceplate
         if field && !field.parameterless? && token.short_chain.none?(&.action.try(&.early?))
           if token.inline_value || has_value_candidates?(field)
             partial = token.inline_value || ""
-            return emit_value_candidates(klass, field, partial, current[0, current.size - partial.size], stdout)
+            return emit_value_candidates(request, field, partial, current[0, current.size - partial.size], stdout)
           end
         end
         return 0 if current.includes?('=')
@@ -84,9 +93,9 @@ module Faceplate
       field.dynamic_completion? || (!field.hash? && !!field.choices.try(&.present?))
     end
 
-    private def emit_value_candidates(klass : Command.class, field : FieldInfo, partial : String, prefix : String, stdout : IO) : Int32
+    private def emit_value_candidates(request : Request, field : FieldInfo, partial : String, prefix : String, stdout : IO) : Int32
       return 0 if field.hidden?
-      candidates = klass.__faceplate_complete(field.name, partial) if field.dynamic_completion?
+      candidates = request.lexed.leaf.__faceplate_complete(field.name, partial, request.context) if field.dynamic_completion?
       candidates = field.choices unless field.hash? || candidates.try(&.present?)
       if candidates && !candidates.empty?
         candidates.each do |candidate|

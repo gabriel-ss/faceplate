@@ -42,12 +42,12 @@ module Faceplate
       stderr : IO = STDERR,
       program_name : String? = nil,
     ) : Int32
+      display_name = Text.scrub_command_name(program_name || File.basename(PROGRAM_NAME))
       if argv.first? == "__faceplate_complete" && argv[1]? == "--"
-        return CompletionEngine.handle(app, argv[1..], stdout, env)
+        return CompletionEngine.handle(app, argv[1..], stdout, env, program_name: display_name)
       end
 
       previous_colorize = Colorize.enabled?
-      display_name = Text.scrub_command_name(program_name || File.basename(PROGRAM_NAME))
       dispatcher = Parser::Dispatcher.new(app, argv, display_name)
       begin
         Style.configure_for(stdout, env)

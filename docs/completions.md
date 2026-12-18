@@ -8,8 +8,8 @@ require regenerating the script.
 ## Suggest services and environments
 
 Save this as `ship.cr`. The enum supplies `staging` and `prod` automatically.
-The positional `service` gets its suggestions from a comma-separated environment
-variable, with two defaults for local use.
+The positional `service` gets its suggestions from `SHIP_SERVICES`, or from
+`SHIP_PROD_SERVICES` when the user supplies `--target prod`.
 
 ```crystal
 require "faceplate"
@@ -24,8 +24,9 @@ class Publish < Faceplate::Command
   option target : Target = Target::Staging, short: "t"
 
   argument service : String do
-    completion do |current|
-      services = ENV.fetch("SHIP_SERVICES", "payments,worker").split(',')
+    completion do |current, ctx|
+      key = ctx.option(:target) == "prod" ? "SHIP_PROD_SERVICES" : "SHIP_SERVICES"
+      services = ctx.env.fetch(key, "payments,worker").split(',')
       services.select(&.starts_with?(current))
     end
   end
@@ -107,6 +108,26 @@ Press Tab after `ship publish pay` to complete `payments`, or after
 
 Suggestions don't restrict what users can type. Use [validation](validation.md)
 if the service must be in the list.
+
+## Use earlier words in a callback
+
+The second block argument is an optional `Faceplate::CompletionContext`.
+For `ship publish -tprod pay`, `current` is `"pay"` and `ctx.option(:target)`
+is `"prod"`. You can still use `|current|` or omit block arguments entirely.
+
+- `ctx.argv` contains preceding words, here `["publish", "-tprod"]`, never
+  the word being completed. `ctx.positionals` excludes verbs, options,
+  option values and the `--` terminator.
+- `ctx.option(:target)` returns the last raw value or `nil`;
+  `ctx.options("target")` returns all values in order. Use the declared
+  field name as a symbol or string, even for aliases and short forms.
+- `ctx.provided?(:verbose)` detects explicit command-line input, including
+  bare switches. Defaults and environment values don't count.
+- `ctx.command_path` gives the program name and canonical verbs, `ctx.schema`
+  describes the selected command, and `ctx.env` is the supplied environment.
+
+Input can be incomplete or invalid. Faceplate doesn't convert values, run
+validators or fill in defaults for completion.
 
 ## Diagnose missing suggestions
 
