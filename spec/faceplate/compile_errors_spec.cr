@@ -1396,6 +1396,39 @@ describe "compile-time errors" do
         SNIPPET
     end
 
+    it "points to the declaration rather than the enclosing class for an invalid builtin option" do
+      assert_compile_error <<-SNIPPET, "builtin_version shrot:"
+          class X < Faceplate::Command
+            builtin_version shrot: "v"
+          end
+        SNIPPET
+    end
+
+    it "points to the builtin declaration when a short spelling is taken" do
+      assert_compile_error <<-SNIPPET, "builtin_version short:"
+          class X < Faceplate::Command
+            flag verbose, short: "v"
+            builtin_version short: "v"
+          end
+        SNIPPET
+    end
+
+    it "rejects non-string builtin descriptions" do
+      assert_compile_error <<-SNIPPET, "`description:` on `builtin_help` expects a String expression"
+          class X < Faceplate::Command
+            builtin_help description: false
+          end
+        SNIPPET
+    end
+
+    it "rejects control characters in literal builtin descriptions" do
+      assert_compile_error <<-SNIPPET, "`description:` on `builtin_version` contains control characters"
+          class X < Faceplate::Command
+            builtin_version description: "bad\\rtext"
+          end
+        SNIPPET
+    end
+
     it "rejects typoed kwargs on builtin_completion" do
       assert_compile_error <<-SNIPPET, "unknown kwarg `subcomnd:` on `builtin_completion`"
           class X < Faceplate::Command
@@ -1406,7 +1439,7 @@ describe "compile-time errors" do
     end
 
     it "renders the valid-kwarg list unquoted (not `\"flag, short, …\"`)" do
-      assert_compile_error <<-SNIPPET, "(valid: flag, short, subcommand)"
+      assert_compile_error <<-SNIPPET, "(valid: flag, short, subcommand, description)"
           class X < Faceplate::Command
             builtin_help bogus: "x"
             def call : Int32?; 0; end

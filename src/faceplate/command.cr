@@ -42,6 +42,7 @@ module Faceplate
       FACEPLATE_VALIDATORS = [] of Nil
       FACEPLATE_ZEROARG_VALIDATORS = [] of Nil
       FACEPLATE_ZEROARG_ON_ERROR   = [] of Nil
+      FACEPLATE_PENDING_BUILTINS = [] of Nil
       FACEPLATE_BUILTINS = {} of Nil => Nil
       FACEPLATE_BUILTINS_DISABLED = [] of Nil
       FACEPLATE_BUILTIN_FLAGS_EMITTED = [] of Nil
@@ -56,6 +57,7 @@ module Faceplate
 
       macro finished
         __faceplate_check_zeroarg_shadowing
+        __faceplate_configure_builtins
         __faceplate_emit_builtins
         __faceplate_check_collisions
         __faceplate_source_queries
@@ -176,6 +178,9 @@ module Faceplate
                   {{ entry[:resolver].id }}, {{ entry[:explicit_name] }},
                   {% if entry[:explicit_aliases].empty? %}[] of ::String{% else %}{{ entry[:explicit_aliases] }}{% end %},
                   {{ entry[:group] }},
+                  {% if builtin = entry[:builtin] %}
+                    description: __faceplate_{{ builtin.id }}_description,
+                  {% end %}
                 ),
               {% end %}
             ] of ::Faceplate::SubcommandInfo,

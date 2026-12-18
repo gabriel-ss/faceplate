@@ -134,6 +134,7 @@ module Faceplate
             explicit_aliases: pending[:explicit_aliases],
             resolver:         resolver,
             group:            pending[:group],
+            builtin:          ::Faceplate::Command::BUILTIN_KINDS.keys.find { |kind| ::Faceplate::Command::BUILTIN_KINDS[kind][:command] == "::#{klass_resolved}" },
           }
           FACEPLATE_SUBCOMMANDS << registration
           existing_subs << registration

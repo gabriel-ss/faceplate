@@ -248,11 +248,12 @@ module Faceplate
       @aliases.includes?(name)
     end
 
-    protected def self.resolve(klass : Command.class, name : String?, aliases : Array(String), group : String?) : self
+    protected def self.resolve(klass : Command.class, name : String?, aliases : Array(String), group : String?,
+                               description : String? = nil) : self
       canonical = name || klass.faceplate_name
       names = (aliases + klass.faceplate_aliases).uniq!
       names.delete(canonical)
-      new(klass, canonical, names, klass.faceplate_description.presence, group)
+      new(klass, canonical, names, (description || klass.faceplate_description).presence, group)
     end
 
     def class_name : String

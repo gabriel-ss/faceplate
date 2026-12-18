@@ -30,10 +30,10 @@ module Faceplate
           emit = enabled && (owner || info[:on])
           inherited = ancestors.any? { |a| a.constant("FACEPLATE_BUILTIN_FLAGS_EMITTED").includes?(kind) }
           if inherited && owner == @type && cfg[:flag_explicit]
-            raise "`builtin_#{kind}` on `#{@type}` is too late: a concrete ancestor already emitted the `:#{kind}` builtin flag. Configure it on the ancestor or make that class abstract."
+            cfg[:flag].raise "`builtin_#{kind}` on `#{@type}` is too late: a concrete ancestor already emitted the `:#{kind}` builtin flag. Configure it on the ancestor or make that class abstract."
           end
           if disabled && owner && (cfg[:flag] || cfg[:subcommand])
-            raise "`builtin_#{kind}` on `#{@type}` is silently a no-op under `disable_builtins`. Use `flag: false` on individual builtins instead."
+            cfg[:site].raise "`builtin_#{kind}` on `#{@type}` is silently a no-op under `disable_builtins`. Use `flag: false` on individual builtins instead."
           end
 
           emit_sub = emit && cfg[:subcommand] && !ancestors.any? { |a| a.constant("FACEPLATE_BUILTIN_SUBS_EMITTED").includes?(kind) }
@@ -58,25 +58,35 @@ module Faceplate
               claimed = chain.any? { |a| a.constant("FACEPLATE_FIELD_NAMES").includes?(name) }
             end
             if claimed && cfg[:flag_explicit]
-              raise "`builtin_#{kind} flag: #{cfg[:flag]}` would be silently dropped because `#{name.id}` already claims this builtin."
+              cfg[:flag].raise "`builtin_#{kind} flag: #{cfg[:flag]}` would be silently dropped because `#{name.id}` already claims this builtin."
             end
             emit_flag = !claimed
+            if emit_flag && owner
+              chain.each do |ancestor|
+                if conflict = ancestor.constant("FACEPLATE_CLAIMED_LONGS")[long]
+                  cfg[:site].raise "long flag `--#{long.id}` on `builtin_#{kind}` is already claimed by `#{conflict[:ident].id}`"
+                end
+                if short && (conflict = ancestor.constant("FACEPLATE_CLAIMED_SHORTS")[short])
+                  cfg[:site].raise "short flag `-#{short.id}` on `builtin_#{kind}` is already claimed by `#{conflict[:ident].id}`"
+                end
+              end
+            end
           end
         %}
         {% if emit_flag %}
           {% FACEPLATE_BUILTIN_FLAGS_EMITTED << kind %}
           {% if action %}
-            action {{ kind.symbolize }}, flag: {{ long }}, short: {{ short }}, description: {{ info[:description] }}, early: true do
+            action {{ kind.symbolize }}, flag: {{ long }}, short: {{ short }}, description: (__faceplate_{{ kind }}_description || {{ info[:description] }}), early: true do
               raise ::Faceplate::{{ kind == :help ? "ShowHelp".id : "ShowVersion".id }}.new
             end
           {% else %}
             {% FACEPLATE_BUILTIN_FIELD_KINDS[name] = kind.symbolize %}
             {% if kind == :completion %}
-              option {{ name.id }} : String? = nil, long: {{ long }}, short: {{ short }}, value_name: "shell", description: {{ info[:description] }} do
+              option {{ name.id }} : String? = nil, long: {{ long }}, short: {{ short }}, value_name: "shell", description: (__faceplate_{{ kind }}_description || {{ info[:description] }}) do
                 completion { |_partial| %w[bash zsh fish] }
               end
             {% else %}
-              option {{ name.id }} : Bool = false, long: {{ long }}, short: {{ short }}, description: {{ info[:description] }}
+              option {{ name.id }} : Bool = false, long: {{ long }}, short: {{ short }}, description: (__faceplate_{{ kind }}_description || {{ info[:description] }})
             {% end %}
           {% end %}
         {% end %}
