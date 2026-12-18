@@ -97,7 +97,7 @@ describe "exhaustive integration" do
     it "prints :auto resolved from shard.yml" do
       result = run(["--version"])
       result.success?.should be_true
-      result.stdout.chomp.should eq "0.1.0"
+      result.stdout.chomp.should eq `shards version`.chomp
     end
   end
 

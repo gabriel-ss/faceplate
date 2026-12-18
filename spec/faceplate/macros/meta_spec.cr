@@ -29,7 +29,7 @@ end
 describe "meta macros" do
   describe "version :auto" do
     it "reads the version from shard.yml at compile time" do
-      AutoVersioned.faceplate_version.should eq "0.1.0"
+      AutoVersioned.faceplate_version.should eq `shards version`.chomp
     end
 
     it "reports the CONSUMING project's version, not faceplate's, when built from the consumer root" do
